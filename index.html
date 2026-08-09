@@ -165,6 +165,33 @@ canvas{display:block;width:100%;cursor:crosshair}
   padding:14px;border-top:1px solid var(--rule-soft);
 }
 .heads canvas{display:block}
+.normmap{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:10px 16px;padding:12px 14px;border-top:1px solid var(--rule-soft);
+  background:var(--panel);
+}
+.normmap label{
+  display:flex;flex-direction:column;gap:4px;
+  font-family:var(--f-mono);font-size:10px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--ink-faint);
+}
+.verdict-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 14px;border-top:1px solid var(--rule);background:var(--panel-2);
+}
+.verdict-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict-text{
+  padding:14px;font-size:14px;line-height:1.65;color:var(--ink);
+  border-left:3px solid var(--amber);background:var(--panel);
+}
+.verdict-text .lvl{
+  display:inline-block;font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;padding:2px 7px;border-radius:2px;margin-bottom:8px;
+  color:#12181A;font-weight:600;
+}
+.verdict-text .caveat{
+  display:block;margin-top:10px;font-size:11.5px;color:var(--ink-faint);line-height:1.55;
+}
 .tablewrap{overflow-x:auto;border-top:1px solid var(--rule-soft)}
 .btab{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:11.5px}
 .btab th{
@@ -175,6 +202,8 @@ canvas{display:block;width:100%;cursor:crosshair}
 .btab th:first-child,.btab td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
 .btab td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--rule-soft);white-space:nowrap}
 .btab tr:hover td{background:var(--panel-2)}
+.btab .headrow td{border-bottom:0;text-align:center}
+.btab .headrow canvas{display:block;margin:0 auto}
 .btab tr:hover td:first-child{background:var(--panel-2)}
 .btab .chname{color:var(--ink)}
 .btab tfoot td{border-top:1px solid var(--rule);border-bottom:0;color:var(--teal)}
@@ -280,11 +309,6 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
   font-family:var(--f-mono);font-size:12px;letter-spacing:.05em;
 }
 
-.footnote{
-  margin-top:22px;padding-top:14px;border-top:1px solid var(--rule-soft);
-  font-size:12px;color:var(--ink-faint);max-width:680px;line-height:1.65;
-}
-.footnote b{color:var(--ink-dim);font-weight:500}
 .hidden{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -315,7 +339,7 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
       <div class="chan-list" id="chanList">
         <div class="empty" style="padding:40px 16px">—</div>
       </div>
-      <div class="hint">Klik = links (mono).<br>Shift-klik = rechts erbij, voor stereo.
+      <div class="hint">Klik om het spectrogram van dit kanaal te tonen.
         <div id="hiddenNote" style="margin-top:6px"></div>
       </div>
     </div>
@@ -341,16 +365,6 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
         <div class="canvas-holder">
           <canvas id="spec"></canvas>
         </div>
-        <div class="canvas-holder">
-          <canvas id="wave"></canvas>
-        </div>
-        <div class="axis-note" style="padding-top:8px">
-          <span class="l" id="connDir">links loopt voor ▲</span>
-          <span class="r" id="connLabel">fasekoppeling</span>
-        </div>
-        <div class="canvas-holder">
-          <canvas id="conn"></canvas>
-        </div>
       </div>
 
       <div class="gate-head open" data-targets="mainControls" tabindex="0">
@@ -362,20 +376,6 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
           <label>Spectrale kanteling <span class="val" id="tiltVal">+6 dB/oct</span></label>
           <input type="range" id="tilt" min="0" max="12" step="0.5" value="6">
           <div class="sub">alleen weergave · 6 ≈ 1/f eruit</div>
-        </div>
-        <div class="ctl">
-          <label>Startpunt <span class="val" id="startVal">0 s</span></label>
-          <input type="range" id="start" min="0" max="0" step="1" value="0">
-          <div class="sub" id="startSub">—</div>
-        </div>
-        <div class="ctl">
-          <label>Vensterduur</label>
-          <select id="winLen">
-            <option value="30">30 s</option>
-            <option value="120" selected>2 min</option>
-            <option value="300">5 min</option>
-            <option value="600">10 min</option>
-          </select>
         </div>
         <div class="ctl">
           <label>Filterband (Hz)</label>
@@ -421,6 +421,22 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
           <label>Epochlengte <span class="val" id="epochVal">4 s</span></label>
           <input type="range" id="epoch" min="2" max="10" step="1" value="4">
           <div class="sub">stap = halve epoch</div>
+        </div>
+        <div class="ctl">
+          <label class="switch" style="margin-bottom:5px"><input type="checkbox" id="drowsyOn" checked><span>Doezel uitsluiten</span></label>
+          <div class="sub" id="drowsyNote">oogbewegingen, alfa-uitval, centrale theta</div>
+        </div>
+        <div class="ctl">
+          <label>Kalibratie</label>
+          <div class="pair">
+            <select id="fpRate" style="flex:1">
+              <option value="0.01">1% vals-positief</option>
+              <option value="0.05" selected>5% vals-positief</option>
+              <option value="0.10">10% vals-positief</option>
+            </select>
+            <button id="calibBtn">IJk</button>
+          </div>
+          <div class="sub" id="calibNote">drempels uit ruis van deze opname</div>
         </div>
         <div class="ctl">
           <label>Artefactgrens <span class="val" id="artVal">6×</span></label>
@@ -486,56 +502,103 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
       </div>
       <div id="bandResult" class="hidden collapsed">
         <div class="tablewrap"><table class="btab" id="bandTable"></table></div>
-        <div class="heads" id="headplots"></div>
         <div class="warn" id="bandWarn" style="display:none"></div>
       </div>
 
-      <div class="gate-head" data-targets="connBody" tabindex="0">
+      <div class="gate-head" data-targets="normBody,normMap,normResult,normPlot,verdictBox" tabindex="0">
+        <label class="switch"><input type="checkbox" id="normOn"><span>Normatieve vergelijking</span></label>
+        <span class="right"><span class="duty" id="normHint">geen referentiebestand geladen</span><span class="chev">▾</span></span>
+      </div>
+      <div class="controls gate-body off collapsed" id="normBody">
+        <div class="ctl">
+          <label>Referentiebron</label>
+          <select id="normSrc">
+            <option value="adc" selected>Alzheimercentrum-database</option>
+            <option value="csv">eigen CSV-bestand</option>
+          </select>
+          <div class="sub" id="normSrcSub">ingebouwd, 6448 onderzoeken</div>
+        </div>
+        <div class="ctl">
+          <label>Referentiegroep</label>
+          <select id="normGroup"></select>
+          <div class="sub">diagnose in de database</div>
+        </div>
+        <div class="ctl" id="csvPickCtl" style="display:none">
+          <label>Referentiebestand</label>
+          <button id="normPick">CSV kiezen</button>
+          <input type="file" id="normFile" accept=".csv,.tsv,.txt" class="hidden">
+          <div class="sub">Excel: opslaan als CSV</div>
+        </div>
+        <div class="ctl">
+          <label>Leeftijd patiënt</label>
+          <input type="number" id="normAge" min="1" max="110" step="1" placeholder="jaar">
+          <div class="sub" id="normAgeSrc">uit EDF-header indien aanwezig</div>
+        </div>
+        <div class="ctl">
+          <label>Leeftijdsvenster <span class="val" id="normWinVal">±5 jaar</span></label>
+          <input type="range" id="normWin" min="2" max="20" step="1" value="5">
+          <div class="sub">smaller = beter gematcht, minder n</div>
+        </div>
+        <div class="ctl">
+          <label>Geslacht</label>
+          <select id="normSex">
+            <option value="">niet matchen</option>
+            <option value="M">M</option>
+            <option value="F">V / F</option>
+          </select>
+          <div class="sub">alleen als de kolom is toegewezen</div>
+        </div>
+      </div>
+      <div id="normMap" class="hidden collapsed"></div>
+      <div id="normResult" class="collapsed"></div>
+      <div id="normPlot" class="collapsed" style="padding:0 14px 14px"></div>
+      <div id="verdictBox" class="collapsed hidden">
+        <div class="verdict-head">
+          <span class="sec-title">Samenvatting</span>
+          <div class="verdict-actions">
+            <label class="switch" style="letter-spacing:.06em"><input type="checkbox" id="autoSpeak"><span>automatisch uitspreken</span></label>
+            <select id="voiceSel" style="width:auto;min-width:150px"></select>
+            <button id="speakBtn">Spreek uit</button>
+            <button id="stopSpeakBtn">Stop</button>
+          </div>
+        </div>
+        <div class="verdict-text" id="verdictText"></div>
+      </div>
+
+      <div class="gate-head" data-targets="connBody,matrixResult" tabindex="0">
         <label class="switch"><input type="checkbox" id="connOn"><span>Connectiviteit</span></label>
         <span class="right"><span class="duty" id="connVal">twee kanalen nodig</span><span class="chev">▾</span></span>
       </div>
       <div class="controls gate-body off collapsed" id="connBody">
         <div class="ctl">
-          <label>Maat</label>
-          <select id="metric">
-            <option value="wpli" selected>wPLI</option>
-            <option value="pli">PLI</option>
-            <option value="plv">PLV</option>
-          </select>
-          <div class="sub">wPLI en PLI negeren nul-lag</div>
+          <label>Segment</label>
+          <select id="matSeg"><option value="">hele opname</option></select>
+          <div class="sub">wPLI over alle kanaalparen en banden</div>
         </div>
         <div class="ctl">
-          <label>Koppelingsband</label>
-          <select id="connBand">
-            <option value="1,4">delta 1–4 Hz</option>
-            <option value="4,8">theta 4–8 Hz</option>
-            <option value="8,10" selected>lage alfa 8–10 Hz</option>
-            <option value="10,13">hoge alfa 10–13 Hz</option>
-            <option value="13,30">beta 13–30 Hz</option>
-            <option value="30,45">gamma 30–45 Hz</option>
-          </select>
-          <div class="sub">smal, anders is fase betekenisloos</div>
+          <label>Sterkste verbindingen <span class="val" id="edgeKeepVal">15%</span></label>
+          <input type="range" id="edgeKeep" min="5" max="50" step="5" value="15">
+          <div class="sub">getoond in de koppen</div>
         </div>
         <div class="ctl">
-          <label>Vensterlengte <span class="val" id="connWinVal">2.0 s</span></label>
-          <input type="range" id="connWin" min="0.5" max="8" step="0.5" value="2">
-          <div class="sub">korter = ruiziger</div>
+          <label>Max. analysetijd <span class="val" id="matMaxVal">180 s</span></label>
+          <input type="range" id="matMax" min="60" max="600" step="30" value="180">
+          <div class="sub">begrenst de rekentijd</div>
         </div>
+        <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
+          <button class="primary" id="matRun">Bereken connectiviteit</button>
+        </div>
+      </div>
+      <div id="matrixResult" class="hidden collapsed">
+        <div class="heads" id="connHeadRow"></div>
+        <div class="warn" id="matrixNote" style="color:var(--ink-faint)"></div>
       </div>
 
       <div class="status" id="status">Laad een opname of het demosignaal om te beginnen.</div>
     </div>
   </div>
 
-  <div class="footnote">
-    <b>Over de spectrale kanteling.</b> De aperiodieke 1/f-achtergrond zet vrijwel alle vermogen
-    onderin de band, waardoor pieken in het spectrogram wegvallen tegen de delta-energie.
-    Kantelen met ongeveer +6 dB per octaaf maakt het spectrum vlak, zodat oscillatoire pieken en
-    niet-stationariteit zichtbaar worden. Let op: dit is uitsluitend een weergave-instelling.
-    De PDR-score en de connectiviteitsmaten rekenen altijd op het ongekantelde signaal, zodat
-    amplitudes en aperiodieke exponent onaangetast blijven.
-  </div>
-</div>
+
 
 <script>
 'use strict';
@@ -777,57 +840,6 @@ function analytic(x){
   return {re:re.subarray(0,n), im:im.subarray(0,n)};
 }
 
-function phaseSync(a1, a2, sfreq, metric, winSec){
-  const n = Math.min(a1.re.length, a2.re.length);
-  const W = Math.max(8, Math.round(winSec*sfreq));
-  const hop = Math.max(1, Math.round(W/8));
-  const nC = Math.max(1, Math.floor((n - W)/hop) + 1);
-
-  const dphi = new Float64Array(n), amp = new Float64Array(n);
-  for (let i=0;i<n;i++){
-    // fase- en amplitudeverschil uit het kruisspectrum
-    const cr = a1.re[i]*a2.re[i] + a1.im[i]*a2.im[i];
-    const ci = a1.im[i]*a2.re[i] - a1.re[i]*a2.im[i];
-    dphi[i] = Math.atan2(ci, cr);
-    amp[i] = Math.hypot(cr, ci);
-  }
-
-  const coarse = new Float64Array(nC);
-  for (let c=0;c<nC;c++){
-    const off = c*hop;
-    let sr=0, si=0, sgn=0, imSum=0, absSum=0;
-    for (let k=0;k<W;k++){
-      const d = dphi[off+k], s = Math.sin(d);
-      sr += Math.cos(d); si += s;
-      sgn += Math.sign(s);
-      const im = amp[off+k]*s;
-      imSum += im; absSum += Math.abs(im);
-    }
-    let v;
-    if (metric === 'plv'){
-      // PLV kent geen betekenisvolle richting: bij nul-lag — juist waar hij
-      // het hoogst is — zou het teken willekeurig omklappen. Dus ongetekend.
-      v = Math.hypot(sr, si)/W;
-    } else if (metric === 'pli'){
-      v = sgn/W;
-    } else {                                    // wPLI
-      v = absSum > 0 ? imSum/absSum : 0;
-    }
-    coarse[c] = v;
-  }
-
-  // uitrekken naar samplerresolutie zodat de gate hem kan gebruiken
-  const full = new Float64Array(n);
-  for (let i=0;i<n;i++){
-    const p = Math.min(nC-1, Math.max(0, (i - W/2)/hop));
-    const i0 = Math.floor(p), f = p - i0;
-    full[i] = coarse[i0]*(1-f) + coarse[Math.min(nC-1, i0+1)]*f;
-  }
-  let mean = 0;
-  for (let c=0;c<nC;c++) mean += Math.abs(coarse[c]);
-  return {series:full, coarse, mean:mean/nC, W, hop};
-}
-
 /* ==================== PDR-detectie ==========================
  * "Duidelijk aanwezig" wordt hier opgesplitst in drie toetsbare eisen:
  *   1. er is een spectrale piek in de zoekband die boven de aperiodieke
@@ -891,6 +903,76 @@ function rhythmicity(xb, from, len, sfreq, peakF){
   return Math.min(1, 0.5*(c1 + c2));
 }
 
+/**
+ * Drempels ijken op de opname zelf.
+ *
+ * Beide criteria hebben een nulverdeling die NIET op nul ligt. De
+ * ritmiciteit wordt berekend op een signaal dat al tot de zoekband is
+ * gefilterd, en smalbandige ruis is per definitie quasi-ritmisch; de
+ * prominentie is het MAXIMUM van de residuen over de zoekband, en een
+ * maximum over ruis is systematisch positief. Hoe hoog die nulverdeling
+ * ligt hangt af van de bandbreedte, de epochlengte en de aperiodieke
+ * exponent — allemaal instelbaar. Een vaste drempel is daarom niet
+ * overdraagbaar tussen instellingen, en dit ijkt hem per configuratie.
+ */
+function surrogateEpoch(n, exponent, sfreq){
+  const nfft = nextPow2(n*2);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  for (let i=0;i<nfft;i++){ let u=0; for (let k=0;k<3;k++) u += Math.random(); re[i] = u-1.5; }
+  fft(re, im, false);
+  const df = sfreq/nfft;
+  for (let k=0;k<=nfft/2;k++){
+    const g = 1/Math.pow(Math.max(k*df, 0.5), exponent/2);
+    re[k]*=g; im[k]*=g;
+    if (k>0 && k<nfft/2){ re[nfft-k]*=g; im[nfft-k]*=g; }
+  }
+  fft(re, im, true);
+  const x = new Float64Array(n);
+  let sd = 0;
+  for (let i=0;i<n;i++) sd += re[i]*re[i];
+  sd = Math.sqrt(sd/n) || 1;
+  for (let i=0;i<n;i++) x[i] = re[i]/sd;
+  return x;
+}
+
+async function calibrateThresholds(){
+  if (!S.chL) return null;
+  const ch = S.chL, sfreq = ch.sfreq;
+  const loS = Math.max(2, parseFloat(el('pdrLo').value) || 6);
+  const hiS = Math.max(4, parseFloat(el('pdrHi').value) || 14);
+  const epochSec = parseFloat(el('epoch').value);
+  const N = Math.round(epochSec*sfreq);
+  const fp = parseFloat(el('fpRate').value);
+
+  // aperiodieke exponent uit de opname zelf, zodat de ruis erop lijkt
+  const exps = [];
+  for (let p=0;p<12;p++){
+    const at = Math.floor(p/12*Math.max(1, ch.nSamples - N));
+    const seg = S.edf.read(ch, at, N);
+    const {psd, df} = epochPSD(seg, sfreq);
+    const ap = aperiodicResidual(psd, df, loS, hiS);
+    if (ap && isFinite(ap.exponent)) exps.push(ap.exponent);
+  }
+  exps.sort((a,b) => a-b);
+  const exponent = exps.length ? exps[exps.length>>1] : 1.3;
+
+  const M = 200, R = [], P = [];
+  for (let i=0;i<M;i++){
+    const x = surrogateEpoch(N, exponent, sfreq);
+    const xb = processSignal(x, sfreq, loS, hiS, 0, 0);
+    const {psd, df} = epochPSD(x, sfreq);
+    const ap = aperiodicResidual(psd, df, loS, hiS);
+    if (!ap) continue;
+    R.push(rhythmicity(xb, 0, N, sfreq, ap.peakF));
+    P.push(ap.prominence);
+    if ((i & 31) === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  if (R.length < 50) return null;
+  R.sort((a,b)=>a-b); P.sort((a,b)=>a-b);
+  const q = arr => arr[Math.min(arr.length-1, Math.floor(arr.length*(1-fp)))];
+  return {rhy: q(R), prom: q(P), exponent, fp, n: R.length};
+}
+
 async function analysePDR(ch, opt, onProgress){
   const sfreq = ch.sfreq;
   const nTot = ch.nSamples;
@@ -929,6 +1011,10 @@ async function analysePDR(ch, opt, onProgress){
       const t0 = gStart/sfreq, t1 = t0 + opt.epochSec;
       const inA = opt.segments ? opt.segments.some(s => t0 >= s[0] && t1 <= s[1]) : true;
       const inB = opt.segmentsB ? opt.segmentsB.some(s => t0 >= s[0] && t1 <= s[1]) : false;
+      if (inExcluded(t0, t1, opt.exclude)){
+        epochs.push({t:t0, rejected:true, drowsy:true, present:false, a:inA, b:inB});
+        continue;
+      }
       if (!inA && !inB && opt.segments) {
         // buiten beide condities: wel tonen op de tijdlijn, niet meetellen
       }
@@ -962,7 +1048,7 @@ async function analysePDR(ch, opt, onProgress){
     await new Promise(r => setTimeout(r, 0));
   }
 
-  const inScope = epochs.filter(e => e.a);
+  const inScope = epochs.filter(e => e.a && !e.drowsy);
   const accepted = inScope.filter(e => !e.rejected);
   const present = accepted.filter(e => e.present);
   const freqs = present.map(e => e.peakF).sort((a,b)=>a-b);
@@ -1108,6 +1194,7 @@ async function analyseBands(channels, opt, onProgress){
       for (let off=0; off+epochN<=take; off+=hopN){
         const t0 = (base+off)/sfreq, t1 = t0 + opt.epochSec;
         if (opt.segments && !opt.segments.some(s => t0 >= s[0] && t1 <= s[1])) continue;
+        if (inExcluded(t0, t1, opt.exclude)) continue;
         nEp++;
 
         let peak = 0, sum = 0, sum2 = 0;
@@ -1165,6 +1252,265 @@ async function analyseBands(channels, opt, onProgress){
   return out;
 }
 
+
+/* ==================== doezeldetectie ========================
+ * Drie onafhankelijke aanwijzingen, elk met een eigen zwakte, samen
+ * bruikbaar:
+ *
+ *  1. Langzame horizontale oogbewegingen. Het oog is een dipool, dus een
+ *     blik naar links maakt F7 positief en F8 negatief. De handtekening is
+ *     dus niet "trage golven frontaal" maar ANTIFASE tussen F7 en F8 in de
+ *     subdelta. Beweging, zweet en elektrodedrift geven juist gelijkfasige
+ *     trage golven en vallen daarmee af.
+ *  2. Alfa-uitval: het achtergrondritme zakt weg t.o.v. de wakkere
+ *     passages van dezelfde opname.
+ *  3. Centrale theta: toename van 4-8 Hz op de centrale elektroden.
+ *
+ * Criterium 1 alleen is al voldoende; 2 en 3 tellen alleen samen, omdat
+ * alfa-uitval zonder meer ook gewoon ogen-open kan zijn.
+ */
+function findChan(names){
+  const vis = visibleChannels();
+  for (const n of names){
+    const c = vis.find(x => { const e = electrodeOf(x.label); return e && e.name === n; });
+    if (c) return c;
+  }
+  return null;
+}
+
+function corrCoef(a, b, from, len){
+  let sa=0, sb=0;
+  for (let i=0;i<len;i++){ sa += a[from+i]; sb += b[from+i]; }
+  sa/=len; sb/=len;
+  let num=0, da=0, db=0;
+  for (let i=0;i<len;i++){
+    const x = a[from+i]-sa, y = b[from+i]-sb;
+    num += x*y; da += x*x; db += y*y;
+  }
+  return (da > 0 && db > 0) ? num/Math.sqrt(da*db) : 0;
+}
+
+function rms(a, from, len){
+  let s = 0;
+  for (let i=0;i<len;i++) s += a[from+i]*a[from+i];
+  return Math.sqrt(s/len);
+}
+
+async function detectDrowsy(epochSec, notch, onProgress){
+  const f7 = findChan(['F7']), f8 = findChan(['F8']);
+  const post = findChan(['O1','O2','P3','P4','PZ']);
+  const cent = findChan(['CZ','C3','C4']);
+  if (!post) return null;
+  const sfreq = post.sfreq;
+  const N = Math.round(epochSec*sfreq);
+  const nTot = post.nSamples;
+  const chunkN = Math.round(120*sfreq);
+
+  const ep = [];
+  for (let base=0; base+N<=nTot; base+=chunkN){
+    const take = Math.min(chunkN, nTot - base);
+    if (take < N) break;
+    const rawP = S.edf.read(post, base, take);
+    const alphaB = bandAnalytic(rawP, sfreq, 7, 13, notch);
+    const rawC = cent ? S.edf.read(cent, base, take) : null;
+    const thetaB = rawC ? bandAnalytic(rawC, sfreq, 4, 8, notch) : null;
+    let semL = null, semR = null;
+    if (f7 && f8){
+      semL = processSignal(S.edf.read(f7, base, take), sfreq, 0.2, 1.0, 0, 0);
+      semR = processSignal(S.edf.read(f8, base, take), sfreq, 0.2, 1.0, 0, 0);
+    }
+    for (let off=0; off+N<=take; off+=N){
+      let aPow = 0, tPow = 0;
+      for (let i=off;i<off+N;i++)
+        aPow += alphaB.re[i]*alphaB.re[i] + alphaB.im[i]*alphaB.im[i];
+      aPow /= N;
+      if (thetaB){
+        for (let i=off;i<off+N;i++)
+          tPow += thetaB.re[i]*thetaB.re[i] + thetaB.im[i]*thetaB.im[i];
+        tPow /= N;
+      }
+      const e = {t: (base+off)/sfreq, dur: epochSec, aPow, tPow};
+      if (semL){
+        e.semR = corrCoef(semL, semR, off, N);
+        e.semAmp = 0.5*(rms(semL, off, N) + rms(semR, off, N));
+      }
+      ep.push(e);
+    }
+    if (onProgress) onProgress(Math.min(1, (base+chunkN)/nTot));
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (!ep.length) return null;
+
+  // referentiewaarden uit de opname zelf
+  const q = (arr, p) => { const s2=[...arr].sort((a,b)=>a-b); return s2[Math.floor(s2.length*p)] || 0; };
+  const aRef = q(ep.map(e => e.aPow), 0.75);       // wakkere passages
+  const tRef = q(ep.map(e => e.tPow), 0.50);
+  const sRef = ep[0].semAmp != null ? q(ep.map(e => e.semAmp), 0.50) : null;
+
+  ep.forEach(e => {
+    e.alphaDrop = aRef > 0 && e.aPow < 0.40*aRef;
+    e.thetaUp   = tRef > 0 && e.tPow > 1.6*tRef;
+    e.sem       = e.semR != null && sRef > 0 && e.semR < -0.4 && e.semAmp > 1.5*sRef;
+    e.drowsy    = e.sem || (e.alphaDrop && e.thetaUp);
+  });
+
+  const nD = ep.filter(e => e.drowsy).length;
+  const total = ep.length;
+  const third = Math.floor(total/3);
+  const first = ep.slice(0, third).filter(e => e.drowsy).length/Math.max(1, third)*100;
+  const last  = ep.slice(-third).filter(e => e.drowsy).length/Math.max(1, third)*100;
+
+  // markers van akoestische prikkels, als validatie en niet als aanname
+  const anns = (S.edf.annotations || []).filter(a => STIM_PAT.test(a.text));
+  let nearPct = null;
+  if (anns.length){
+    const near = ep.filter(e => anns.some(a => e.t >= a.onset - 30 && e.t < a.onset));
+    if (near.length >= 5) nearPct = near.filter(e => e.drowsy).length/near.length*100;
+  }
+
+  const intervals = [];
+  ep.filter(e => e.drowsy).forEach(e => {
+    const last2 = intervals[intervals.length-1];
+    if (last2 && Math.abs(last2[1] - e.t) < 0.01) last2[1] = e.t + e.dur;
+    else intervals.push([e.t, e.t + e.dur]);
+  });
+
+  return {
+    usable: !!(f7 && f8) || !!cent,
+    epochs: ep, intervals, pct: nD/total*100, n: total, nD,
+    firstThird: first, lastThird: last, nearStim: nearPct,
+    nSem: ep.filter(e => e.sem).length,
+    nAlphaTheta: ep.filter(e => !e.sem && e.alphaDrop && e.thetaUp).length,
+    hasSem: !!(f7 && f8), hasCent: !!cent,
+    chans: {sem: f7 && f8 ? `${f7.label}/${f8.label}` : null, post: post.label, cent: cent && cent.label}
+  };
+}
+
+const STIM_PAT = /akoest|geluid|prikkel|klap|roep|aanspr|sound|auditor|stimul|noise/i;
+
+// intervallen A minus intervallen B
+function subtractIntervals(base, minus){
+  if (!minus || !minus.length) return base;
+  let out = base.map(v => [v[0], v[1]]);
+  for (const [m0, m1] of minus){
+    const next = [];
+    for (const [a, b] of out){
+      if (m1 <= a || m0 >= b){ next.push([a, b]); continue; }
+      if (m0 > a) next.push([a, m0]);
+      if (m1 < b) next.push([m1, b]);
+    }
+    out = next;
+  }
+  return out.filter(v => v[1] - v[0] > 0.001);
+}
+
+const inExcluded = (t0, t1, ex) => ex && ex.some(v => t0 < v[1] && t1 > v[0]);
+
+/* ==================== wPLI-matrix ===========================
+ * Bandfiltering en Hilbert in één FFT-passage: de negatieve frequenties
+ * nullen en de positieve verdubbelen levert direct het bandbegrensde
+ * analytische signaal, wat de helft van het rekenwerk scheelt.
+ */
+function bandAnalytic(x, sfreq, lo, hi, notch){
+  const n = x.length, nfft = nextPow2(n);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  const d = detrend(x);
+  taperEdges(d, Math.round(sfreq*0.5));
+  re.set(d);
+  fft(re, im, false);
+
+  const df = sfreq/nfft, half = nfft>>1;
+  const tr = Math.max(0.5, (hi-lo)*0.15);          // zachte flanken tegen ringing
+  for (let k=0;k<=half;k++){
+    const f = k*df;
+    let g;
+    if (f >= lo && f <= hi) g = 1;
+    else if (f > lo-tr && f < lo) g = 0.5 - 0.5*Math.cos(Math.PI*(f-(lo-tr))/tr);
+    else if (f > hi && f < hi+tr) g = 0.5 + 0.5*Math.cos(Math.PI*(f-hi)/tr);
+    else g = 0;
+    if (g > 0 && isNotchBin(f, notch)) g = 0;
+    const gg = (k === 0 || k === half) ? g : 2*g;
+    re[k] *= gg; im[k] *= gg;
+  }
+  for (let k=half+1;k<nfft;k++){ re[k] = 0; im[k] = 0; }
+  fft(re, im, true);
+  return {re: re.subarray(0,n), im: im.subarray(0,n)};
+}
+
+async function wpliMatrix(channels, opt, onProgress){
+  const sfreq = channels[0].sfreq;
+  const chans = channels.filter(c => Math.abs(c.sfreq - sfreq) < 0.01);
+  const nCh = chans.length;
+  const nTot = Math.min(...chans.map(c => c.nSamples));
+
+  // analysevensters: de gekozen segmenten, begrensd zodat het werkbaar blijft
+  let ivals = opt.segments ? opt.segments.map(s => [s[0], s[1]]) : [[0, nTot/sfreq]];
+  ivals = subtractIntervals(ivals, opt.exclude);
+  ivals = ivals.filter(v => v[1] - v[0] > 2);
+  let budget = opt.maxSec;
+  const use = [];
+  for (const [a, b] of ivals){
+    if (budget <= 0) break;
+    const take = Math.min(b - a, budget);
+    use.push([a, a + take]);
+    budget -= take;
+  }
+  if (!use.length) throw new Error('Geen bruikbare segmenten voor de matrix.');
+
+  const nPairs = nCh*(nCh-1)/2;
+  const nB = BAND_DEFS.length;
+  const sumIm = Array.from({length: nB}, () => new Float64Array(nPairs));
+  const sumAbs = Array.from({length: nB}, () => new Float64Array(nPairs));
+  let nUsed = 0, totalPlanned = use.reduce((s,v) => s + (v[1]-v[0]), 0), done = 0;
+
+  const guard = Math.round(sfreq*0.5);              // randen van elk blok weglaten
+  for (const [t0, t1] of use){
+    for (let base = Math.round(t0*sfreq); base < Math.round(t1*sfreq); base += Math.round(60*sfreq)){
+      const take = Math.min(Math.round(60*sfreq), Math.round(t1*sfreq) - base);
+      if (take < sfreq*3) continue;
+      const raw = chans.map(c => S.edf.read(c, base, take));
+      const lo0 = guard, hi0 = take - guard;
+      if (hi0 <= lo0) continue;
+      nUsed += (hi0 - lo0);
+
+      for (let bi=0; bi<nB; bi++){
+        const [, bLo, bHi] = BAND_DEFS[bi];
+        const hiC = Math.min(bHi, sfreq/2*0.9);
+        if (bLo >= hiC) continue;
+        const z = raw.map(x => bandAnalytic(x, sfreq, bLo, hiC, opt.notch));
+        let p = 0;
+        for (let i=0;i<nCh;i++){
+          for (let j=i+1;j<nCh;j++, p++){
+            const ai = z[i].re, bi2 = z[i].im, cj = z[j].re, dj = z[j].im;
+            let sIm = 0, sAbs = 0;
+            for (let k=lo0;k<hi0;k++){
+              const imx = bi2[k]*cj[k] - ai[k]*dj[k];
+              sIm += imx; sAbs += Math.abs(imx);
+            }
+            sumIm[bi][p] += sIm; sumAbs[bi][p] += sAbs;
+          }
+        }
+        if (onProgress) onProgress((done + (bi+1)/nB*(take/sfreq))/totalPlanned);
+        await new Promise(r => setTimeout(r, 0));
+      }
+      done += take/sfreq;
+    }
+  }
+  if (!nUsed) throw new Error('Segmenten te kort voor de matrix.');
+
+  const mats = sumIm.map((si, bi) => {
+    const m = new Float64Array(nPairs);
+    for (let p=0;p<nPairs;p++) m[p] = sumAbs[bi][p] > 0 ? Math.abs(si[p])/sumAbs[bi][p] : 0;
+    return m;
+  });
+  return {chans, nCh, mats, secUsed: nUsed/sfreq, opt};
+}
+
+const pairIdx = (nCh, i, j) => {
+  if (i > j) { const t = i; i = j; j = t; }
+  return i*nCh - (i*(i+1))/2 + (j - i - 1);
+};
+
 /* ---------- STFT voor het spectrogram ---------- */
 function stft(x, sfreq, cols, fMax){
   const nper = Math.min(nextPow2(Math.round(sfreq*2)), nextPow2(x.length)>>1 || 256);
@@ -1193,7 +1539,7 @@ const el = id => document.getElementById(id);
 const S = {
   edf:null, chL:null, chR:null,
   sfreq:0, pending:null, demo:false,
-  conn:null, pdr:null, bands:null, showAllChannels:false
+  conn:null, pdr:null, bands:null, matrix:null, norms:null, verdict:null, drowsy:null, showAllChannels:false
 };
 
 /* ---- kleurenschaal: donker → teal → amber → licht ---- */
@@ -1217,51 +1563,104 @@ function heat(t){
 }
 
 function fitCanvas(c){
-  const dpr = window.devicePixelRatio || 1;
+  // boven 2 is het verschil onzichtbaar maar het rekenwerk verdubbelt
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   const r = c.getBoundingClientRect();
   c.width = Math.max(1, Math.round(r.width*dpr));
   c.height = Math.max(1, Math.round(r.height*dpr));
   const g = c.getContext('2d');
   g.setTransform(dpr,0,0,dpr,0,0);
-  return {g, w:r.width, h:r.height};
+  return {g, w:r.width, h:r.height, dpr};
 }
 
 const PAD_L = 40, PAD_R = 52;
 
 const BANDS = [[1,4,'δ'],[4,8,'θ'],[8,10,'α₁'],[10,13,'α₂'],[13,30,'β'],[30,45,'γ']];
 
-function drawSpectrogram(sig, sfreq, fMax){
+/**
+ * Spectrogram over de VOLLEDIGE opname. Niet één FFT over alles — dat
+ * schaalt slecht in geheugen — maar per kolom een korte FFT, blok voor blok
+ * ingelezen. Notch en spectrale kanteling worden in het vermogensdomein
+ * toegepast: hetzelfde resultaat, veel sneller.
+ */
+async function drawSpectrogram(){
   const c = el('spec');
-  const {g,w,h} = fitCanvas(c);
-  g.fillStyle = '#0C1315'; g.fillRect(0,0,w,h);
+  const {g, w, h, dpr} = fitCanvas(c);
+  g.fillStyle = '#0C1315'; g.fillRect(0, 0, w, h);
   const plotW = w - PAD_L - PAD_R, plotH = h - 18;
-  if (!sig || plotW < 10) return;
+  if (!S.chL || plotW < 10) return;
 
-  const S1 = stft(sig, sfreq, Math.min(1100, Math.round(plotW*2)), fMax);
-  const vals = Array.from(S1.data);
-  vals.sort((a,b)=>a-b);
-  const lo = vals[Math.floor(vals.length*0.12)];
-  const hi = vals[Math.floor(vals.length*0.995)];
-  const span = Math.max(1e-6, hi-lo);
+  const ch = S.chL, sfreq = ch.sfreq, nTot = ch.nSamples;
+  const lo = Math.max(0.1, parseFloat(el('lo').value) || 0.5);
+  const fMax = Math.min(Math.max(lo + 2, parseFloat(el('hi').value) || 45), sfreq/2*0.95);
+  const notch = parseFloat(el('notch').value);
+  const tilt = parseFloat(el('tilt').value);
 
-  const img = g.createImageData(Math.round(plotW), Math.round(plotH));
-  for (let px=0; px<img.width; px++){
-    const col = Math.min(S1.nCols-1, Math.floor(px/img.width*S1.nCols));
-    for (let py=0; py<img.height; py++){
-      const f = (1 - py/img.height)*fMax;
-      const row = Math.min(S1.nRows-1, Math.round(f/S1.df));
-      const t = (S1.data[col*S1.nRows + row] - lo)/span;
-      const [r,gg,b] = heat(t);
-      const o = (py*img.width + px)*4;
+  const nper = nextPow2(Math.round(sfreq*4));
+  const nCols = Math.max(2, Math.min(1400, Math.round(plotW*dpr)));
+  const hop = Math.max(Math.round(nper/2), Math.floor((nTot - nper)/(nCols - 1)));
+  const df = sfreq/nper;
+  const nRows = Math.max(2, Math.min(nper>>1, Math.ceil(fMax/df) + 1));
+  const win = new Float64Array(nper);
+  for (let i=0;i<nper;i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/(nper-1));
+
+  const data = new Float32Array(nCols*nRows);
+  const re = new Float64Array(nper), im = new Float64Array(nper);
+  const tiltRow = new Float64Array(nRows);
+  for (let r=0;r<nRows;r++) tiltRow[r] = tilt*Math.log2(Math.max(r*df, 0.5)/10);
+
+  let col = 0;
+  for (let base=0; col<nCols && base+nper<=nTot; base+=hop, col++){
+    const seg = S.edf.read(ch, base, nper);
+    let mean = 0;
+    for (let i=0;i<nper;i++) mean += seg[i];
+    mean /= nper;
+    for (let i=0;i<nper;i++){ re[i] = (seg[i]-mean)*win[i]; im[i] = 0; }
+    fft(re, im, false);
+    for (let r=0;r<nRows;r++)
+      data[col*nRows + r] = 10*Math.log10(re[r]*re[r] + im[r]*im[r] + 1e-20) + tiltRow[r];
+    if ((col & 31) === 0) await new Promise(res => setTimeout(res, 0));
+  }
+  const nUsed = col;
+  if (!nUsed) return;
+
+  // netstoringsbins overbruggen, anders domineert één horizontale streep
+  if (notch){
+    const span = Math.max(1, Math.round(1.5/df));
+    for (let f=notch; f<fMax; f+=notch){
+      const k = Math.round(f/df), a = k-span-1, b = k+span+1;
+      if (a < 0 || b >= nRows) continue;
+      for (let cc=0; cc<nUsed; cc++){
+        const va = data[cc*nRows + a], vb = data[cc*nRows + b];
+        for (let r=a+1;r<b;r++) data[cc*nRows + r] = va + (vb-va)*(r-a)/(b-a);
+      }
+    }
+  }
+
+  const vals = Array.from(data.subarray(0, nUsed*nRows));
+  vals.sort((a,b) => a-b);
+  const vLo = vals[Math.floor(vals.length*0.12)];
+  const vHi = vals[Math.floor(vals.length*0.995)];
+  const span2 = Math.max(1e-6, vHi - vLo);
+
+  const imgW = Math.max(1, Math.round(plotW*dpr)), imgH = Math.max(1, Math.round(plotH*dpr));
+  const img = g.createImageData(imgW, imgH);
+  for (let px=0; px<imgW; px++){
+    const cc = Math.min(nUsed-1, Math.floor(px/imgW*nUsed));
+    for (let py=0; py<imgH; py++){
+      const f = (1 - py/imgH)*fMax;
+      const row = Math.min(nRows-1, Math.round(f/df));
+      const [r, gg, b] = heat((data[cc*nRows + row] - vLo)/span2);
+      const o = (py*imgW + px)*4;
       img.data[o]=r; img.data[o+1]=gg; img.data[o+2]=b; img.data[o+3]=255;
     }
   }
-  g.putImageData(img, PAD_L, 0);
+  g.putImageData(img, Math.round(PAD_L*dpr), 0);
 
-  // dubbele frequentie-as: links EEG-Hz, rechts hoorbare Hz
+  const total = nTot/sfreq;
   g.font = '10px "IBM Plex Mono", monospace';
   g.textBaseline = 'middle';
-  const ticks = fMax <= 20 ? [0,5,10,15,20] : [0,5,10,15,20,30,40,50,60].filter(v=>v<=fMax);
+  const ticks = fMax <= 20 ? [0,5,10,15,20] : [0,5,10,15,20,30,40,50,60].filter(v => v <= fMax);
   ticks.forEach(f => {
     const y = plotH - (f/fMax)*plotH;
     g.strokeStyle = 'rgba(230,236,234,0.09)';
@@ -1269,8 +1668,6 @@ function drawSpectrogram(sig, sfreq, fMax){
     g.fillStyle = '#9A6E2C'; g.textAlign = 'right';
     g.fillText(f.toFixed(0), PAD_L-7, Math.max(6, Math.min(plotH-6, y)));
   });
-
-  // rechteras: klassieke frequentiebanden
   g.textAlign = 'left';
   BANDS.forEach(([lo2, hi2, name]) => {
     if (lo2 >= fMax) return;
@@ -1278,100 +1675,15 @@ function drawSpectrogram(sig, sfreq, fMax){
     const yBot = plotH - (lo2/fMax)*plotH;
     if (yBot - yTop < 9) return;
     g.strokeStyle = 'rgba(71,199,193,0.30)'; g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(PAD_L+plotW+5.5, yTop+1); g.lineTo(PAD_L+plotW+5.5, yBot-1); g.stroke();
+    g.beginPath(); g.moveTo(PAD_L+plotW+5.5, yTop+1); g.lineTo(PAD_L+plotW+5.5, yBot-1); g.stroke();
     g.fillStyle = '#2E7A78';
     g.fillText(name, PAD_L+plotW+10, (yTop+yBot)/2);
   });
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#5C6E71';
+  for (let i=0;i<=6;i++) g.fillText(fmtTime(total*i/6), PAD_L + plotW*i/6, plotH+3);
 
-  // tijd-as in EEG-seconden
-  const total = sig.length/sfreq;
-  g.textAlign = 'center'; g.fillStyle = '#5C6E71';
-  const nT = 6;
-  for (let i=0;i<=nT;i++){
-    const x = PAD_L + plotW*i/nT;
-    const t0 = parseFloat(el('start').value) + total*i/nT;
-    g.fillText(fmtTime(t0), x, plotH+9);
-  }
-  drawMarkers(g, plotW, plotH, parseFloat(el('start').value) || 0, total);
-  el('specRange').textContent = `0–${fMax.toFixed(0)} Hz · ${total.toFixed(0)} s`;
-}
-
-function drawWave(sig, sfreq){
-  const c = el('wave');
-  const {g,w,h} = fitCanvas(c);
-  g.fillStyle = '#0C1315'; g.fillRect(0,0,w,h);
-  const plotW = w - PAD_L - PAD_R;
-  if (!sig || plotW < 10) return;
-  g.strokeStyle = 'rgba(230,236,234,0.10)';
-  g.beginPath(); g.moveTo(PAD_L, h/2+0.5); g.lineTo(PAD_L+plotW, h/2+0.5); g.stroke();
-
-  let peak = 0;
-  const stride = Math.max(1, Math.floor(sig.length/20000));
-  for (let i=0;i<sig.length;i+=stride) peak = Math.max(peak, Math.abs(sig[i]));
-  if (!peak) peak = 1;
-
-  const per = sig.length/plotW;
-  const amp = h/2 - 3;
-  g.strokeStyle = '#E8A33D'; g.lineWidth = 1;
-  g.beginPath();
-  for (let px=0; px<plotW; px++){
-    const a = Math.floor(px*per), b = Math.min(sig.length, Math.floor((px+1)*per));
-    let mn=Infinity, mxv=-Infinity;
-    for (let i=a;i<b;i++){ const v=sig[i]; if(v<mn)mn=v; if(v>mxv)mxv=v; }
-    if (mn===Infinity) continue;
-    g.moveTo(PAD_L+px+0.5, h/2 - (mxv/peak)*amp);
-    g.lineTo(PAD_L+px+0.5, h/2 - (mn/peak)*amp);
-  }
-  g.stroke();
-  drawMarkers(g, plotW, h, parseFloat(el('start').value) || 0, sig.length/sfreq);
-}
-
-function drawConn(){
-  const c = el('conn');
-  const {g,w,h} = fitCanvas(c);
-  g.fillStyle = '#0C1315'; g.fillRect(0,0,w,h);
-  const plotW = w - PAD_L - PAD_R;
-  if (plotW < 10) return;
-
-  const mid = h/2, amp = h/2 - 5;
-  g.strokeStyle = 'rgba(230,236,234,0.12)';
-  g.beginPath(); g.moveTo(PAD_L, mid+0.5); g.lineTo(PAD_L+plotW, mid+0.5); g.stroke();
-
-  g.font = '9.5px "IBM Plex Mono", monospace';
-  g.textBaseline = 'middle'; g.textAlign = 'right';
-  g.fillStyle = '#5C6E71';
-  g.fillText('+1', PAD_L-7, 7);
-  g.fillText('0', PAD_L-7, mid);
-  g.fillText('−1', PAD_L-7, h-7);
-
-  const C = S.conn;
-  if (!C){
-    g.textAlign = 'center'; g.fillStyle = '#3C4A4D';
-    g.fillText(S.chR ? 'connectiviteit staat uit' : 'shift-klik een tweede kanaal',
-               PAD_L+plotW/2, mid);
-    return;
-  }
-
-  // gevulde vlakken: boven de lijn loopt links voor, eronder rechts
-  const nC = C.coarse.length;
-  for (const side of [1,-1]){
-    g.beginPath();
-    g.moveTo(PAD_L, mid);
-    for (let px=0; px<plotW; px++){
-      const i = Math.min(nC-1, Math.floor(px/plotW*nC));
-      const v = C.coarse[i];
-      const y = mid - (side > 0 ? Math.max(0, v) : Math.min(0, v))*amp;
-      g.lineTo(PAD_L+px, y);
-    }
-    g.lineTo(PAD_L+plotW, mid);
-    g.closePath();
-    g.fillStyle = (el('metric').value === 'plv')
-      ? 'rgba(230,236,234,0.40)'
-      : (side > 0 ? 'rgba(232,163,61,0.55)' : 'rgba(71,199,193,0.55)');
-    g.fill();
-  }
-
+  el('specRange').textContent =
+    `0\u2013${fMax.toFixed(0)} Hz \u00b7 ${fmtTime(total)} \u00b7 ${nUsed} kolommen van ${(hop/sfreq).toFixed(1)} s`;
 }
 
 /* ---------- annotaties ---------- */
@@ -1389,13 +1701,7 @@ function buildAnnotations(){
       row.innerHTML = `<span class="at">${fmtClock(a.onset)}</span>
         <span class="tx">${a.text.replace(/[<>&]/g,'')}</span>
         ${a.duration > 0 ? `<span class="du">${a.duration.toFixed(0)}s</span>` : ''}`;
-      const go = () => {
-        const win = parseFloat(el('winLen').value);
-        const sl = el('start');
-        sl.value = Math.max(0, Math.min(parseFloat(sl.max), Math.round(a.onset - win*0.1)));
-        el('startVal').textContent = fmtTime(parseFloat(sl.value));
-        render();
-      };
+      const go = () => { render(); };
       row.onclick = go;
       row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } };
       list.appendChild(row);
@@ -1407,7 +1713,7 @@ function buildAnnotations(){
   anns.forEach(a => counts.set(a.text, (counts.get(a.text)||0) + 1));
   const sorted = [...counts.entries()].sort((a,b) => b[1]-a[1]).slice(0, 40);
   [['pdrSeg','hele opname'], ['pdrSegB','geen (geen reactiviteit)'],
-   ['bandSeg','hele opname']].forEach(([id, first]) => {
+   ['bandSeg','hele opname'], ['matSeg','hele opname']].forEach(([id, first]) => {
     const sel = el(id), cur = sel.value;
     sel.innerHTML = `<option value="">${first}</option>`;
     sorted.forEach(([txt, n]) => {
@@ -1448,31 +1754,6 @@ function segmentsFor(label){
   return segs.length ? segs : null;
 }
 
-function drawMarkers(g, plotW, plotH, startSec, spanSec){
-  const anns = (S.edf && S.edf.annotations) || [];
-  if (!anns.length) return;
-  g.font = '9.5px "IBM Plex Mono", monospace';
-  g.textBaseline = 'top';
-  let lastX = -99;
-  for (const a of anns){
-    if (a.onset < startSec || a.onset > startSec + spanSec) continue;
-    const x = PAD_L + (a.onset - startSec)/spanSec*plotW;
-    g.strokeStyle = 'rgba(71,199,193,0.85)'; g.lineWidth = 1;
-    g.setLineDash([2,2]);
-    g.beginPath(); g.moveTo(x+0.5, 0); g.lineTo(x+0.5, plotH); g.stroke();
-    g.setLineDash([]);
-    if (a.duration > 0){
-      const w2 = Math.min(plotW, a.duration/spanSec*plotW);
-      g.fillStyle = 'rgba(71,199,193,0.10)';
-      g.fillRect(x, 0, w2, plotH);
-    }
-    if (x - lastX > 46){                       // labels niet over elkaar heen
-      g.fillStyle = '#47C7C1'; g.textAlign = 'left';
-      g.fillText(a.text.slice(0,14), Math.min(x+3, PAD_L+plotW-70), 3);
-      lastX = x;
-    }
-  }
-}
 
 /* ---------- topografie ----------
  * 10-20 / 10-10 posities op de eenheidscirkel: Fpz boven, Oz onder,
@@ -1508,9 +1789,9 @@ function electrodeOf(label){
 }
 
 function drawHeadplot(canvas, pts, title){
-  const dpr = window.devicePixelRatio || 1;
-  const size = 132, pad = 12;
-  canvas.width = size*dpr; canvas.height = (size+16)*dpr;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const size = 104, pad = 9;
+  canvas.width = Math.round(size*dpr); canvas.height = Math.round((size+16)*dpr);
   canvas.style.width = size + 'px'; canvas.style.height = (size+16) + 'px';
   const g = canvas.getContext('2d');
   g.setTransform(dpr,0,0,dpr,0,0);
@@ -1527,12 +1808,14 @@ function drawHeadplot(canvas, pts, title){
   const vMin = Math.min(...vals), vMax = Math.max(...vals);
   const span = Math.max(1e-9, vMax - vMin);
 
-  // inverse-afstandsinterpolatie, geknipt op de schedelrand
-  const img = g.createImageData(Math.round(size), Math.round(size));
-  for (let py=0; py<img.height; py++){
-    for (let px=0; px<img.width; px++){
-      const x = (px - cx)/R, y = (cy - py)/R;
-      const o = (py*img.width + px)*4;
+  // inverse-afstandsinterpolatie, geknipt op de schedelrand.
+  // In apparaatpixels, want putImageData volgt de transformatie niet.
+  const imgS = Math.max(1, Math.round(size*dpr));
+  const img = g.createImageData(imgS, imgS);
+  for (let py=0; py<imgS; py++){
+    for (let px=0; px<imgS; px++){
+      const x = (px/dpr - cx)/R, y = (cy - py/dpr)/R;
+      const o = (py*imgS + px)*4;
       if (x*x + y*y > 1.02){ img.data[o+3] = 0; continue; }
       let num = 0, den = 0, exact = null;
       for (const p of pts){
@@ -1570,51 +1853,647 @@ function drawHeadplot(canvas, pts, title){
     g.fill();
   });
 
-  g.font = '9.5px "IBM Plex Mono", monospace';
-  g.textAlign = 'center'; g.textBaseline = 'top';
-  g.fillStyle = '#8DA0A2';
-  g.fillText(title, cx, size + 1);
-  g.textAlign = 'left';  g.fillStyle = '#5C6E71';
-  g.fillText(vMin.toFixed(1), 1, size + 1);
-  g.textAlign = 'right';
-  g.fillText(vMax.toFixed(1), size - 1, size + 1);
+  g.font = '9px "IBM Plex Mono", monospace';
+  g.textBaseline = 'top'; g.fillStyle = '#5C6E71';
+  g.textAlign = 'left';  g.fillText(vMin.toFixed(1), 1, size + 1);
+  g.textAlign = 'right'; g.fillText(vMax.toFixed(1), size - 1, size + 1);
 }
 
 function renderHeadplots(rows){
-  const host = el('headplots');
-  host.innerHTML = '';
+  const cans = [...document.querySelectorAll('#bandTable canvas.hp')];
+  if (!cans.length) return;
   const ok = rows.filter(r => !r.empty && electrodeOf(r.ch.label));
-  if (ok.length < 3){
-    host.innerHTML = '<div class="dim" style="padding:14px;font-family:var(--f-mono);font-size:11px">' +
-      'Te weinig herkende elektrodeposities voor een topografie ' +
-      `(${ok.length} van ${rows.length} labels herkend).</div>`;
+  if (ok.length < 3){ cans.forEach(c => c.remove()); return; }
+  cans.forEach(c => {
+    const bi = +c.dataset.band;
+    drawHeadplot(c, ok.map(r => ({pos: electrodeOf(r.ch.label).pos, v: r.pct[bi]})), '');
+  });
+}
+
+/* ---------- wPLI: matrix en anatomische weergave ---------- */
+function anatomicalOrder(chans){
+  // voor naar achter, links naar rechts: zo worden blokken in de matrix
+  // ook echt anatomische clusters
+  return chans.map((c, i) => ({c, i, e: electrodeOf(c.label)}))
+    .sort((a, b) => {
+      if (!a.e && !b.e) return a.i - b.i;
+      if (!a.e) return 1;
+      if (!b.e) return -1;
+      return (b.e.pos[1] - a.e.pos[1]) || (a.e.pos[0] - b.e.pos[0]);
+    });
+}
+
+function drawConnHead(canvas, ord, mat, nCh, title, keepFrac){
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const size = 168, pad = 14;
+  canvas.width = Math.round(size*dpr); canvas.height = Math.round((size+16)*dpr);
+  canvas.style.width = size + 'px'; canvas.style.height = (size+16) + 'px';
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#0C1315'; g.fillRect(0, 0, size, size+16);
+
+  const R = (size - 2*pad)/2, cx = size/2, cy = pad + R;
+  const nodes = ord.filter(o => o.e);
+  if (nodes.length < 3){
+    g.fillStyle = '#3C4A4D'; g.font = '10px "IBM Plex Mono", monospace';
+    g.textAlign = 'center'; g.fillText('te weinig posities', cx, cy);
     return;
   }
-  BAND_DEFS.forEach(([name, lo, hi], bi) => {
-    const wrap = document.createElement('div');
-    const c = document.createElement('canvas');
-    wrap.appendChild(c);
-    host.appendChild(wrap);
-    drawHeadplot(c, ok.map(r => ({pos: electrodeOf(r.ch.label).pos, v: r.pct[bi]})),
-                 `${name} %`);
+
+  g.strokeStyle = 'rgba(230,236,234,0.35)'; g.lineWidth = 1;
+  g.beginPath(); g.arc(cx, cy, R, 0, 2*Math.PI); g.stroke();
+  g.beginPath();
+  g.moveTo(cx - R*0.13, cy - R*0.99); g.lineTo(cx, cy - R*1.13); g.lineTo(cx + R*0.13, cy - R*0.99);
+  g.stroke();
+
+  // alleen de sterkste verbindingen tekenen; alles tonen is een wolk
+  const edges = [];
+  for (let a=0; a<nodes.length; a++)
+    for (let b=a+1; b<nodes.length; b++)
+      edges.push({a, b, v: mat[pairIdx(nCh, nodes[a].i, nodes[b].i)]});
+  edges.sort((x, y) => y.v - x.v);
+  const keep = Math.max(1, Math.round(edges.length*keepFrac));
+  const shown = edges.slice(0, keep);
+  const vMax = shown[0].v || 1e-6, vMin = shown[shown.length-1].v;
+  const span = Math.max(1e-9, vMax - vMin);
+
+  const XY = o => [cx + o.e.pos[0]*R, cy - o.e.pos[1]*R];
+  shown.slice().reverse().forEach(e => {
+    const t = (e.v - vMin)/span;
+    const [x1, y1] = XY(nodes[e.a]), [x2, y2] = XY(nodes[e.b]);
+    g.strokeStyle = `rgba(232,163,61,${(0.16 + 0.74*t).toFixed(3)})`;
+    g.lineWidth = 0.5 + 2.1*t;
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
   });
+
+  // knooppuntgrootte volgt de gemiddelde koppeling van dat kanaal
+  const strength = nodes.map((_, a) => {
+    let s = 0;
+    for (let b=0; b<nodes.length; b++)
+      if (b !== a) s += mat[pairIdx(nCh, nodes[a].i, nodes[b].i)];
+    return s/(nodes.length-1);
+  });
+  const sMax = Math.max(...strength, 1e-6);
+  nodes.forEach((o, a) => {
+    const [x, y] = XY(o);
+    g.fillStyle = '#47C7C1';
+    g.beginPath(); g.arc(x, y, 1.6 + 3.2*(strength[a]/sMax), 0, 2*Math.PI); g.fill();
+  });
+
+  g.font = '9.5px "IBM Plex Mono", monospace';
+  g.textBaseline = 'top'; g.textAlign = 'center'; g.fillStyle = '#8DA0A2';
+  g.fillText(title, size/2, size + 1);
+  g.textAlign = 'left'; g.fillStyle = '#5C6E71';
+  g.fillText((keepFrac*100).toFixed(0) + '%', 1, size + 1);
+}
+
+function showMatrix(res){
+  const ord = anatomicalOrder(res.chans);
+  const keep = parseFloat(el('edgeKeep').value)/100;
+  const hHost = el('connHeadRow');
+  hHost.innerHTML = '';
+  BAND_DEFS.forEach(([name], bi) => {
+    const c2 = document.createElement('canvas');
+    hHost.appendChild(c2);
+    drawConnHead(c2, ord, res.mats[bi], res.nCh, name, keep);
+  });
+  el('matrixNote').innerHTML =
+    `<span style="color:var(--ink-faint)">wPLI over ${res.secUsed.toFixed(0)} s ` +
+    `(${res.opt.segLabel || 'hele opname'}) · ${res.nCh} kanalen, ` +
+    `${res.nCh*(res.nCh-1)/2} paren per band. Getoond zijn de sterkste ${(keep*100).toFixed(0)}% ` +
+    `verbindingen; knooppuntgrootte volgt de gemiddelde koppeling van dat kanaal.</span>`;
+  el('matrixResult').classList.remove('hidden');
+  S.matrix = res;
+}
+
+const ADC_NORMS = {"meta":{"bron":"Alzheimercentrum Amsterdam, klinische EEG-database","onderzoeken":5976,"leeftijdsvenster":"±7 jaar rond het middelpunt","minN":15,"maten":{"alphaPeak":"alfapiekfrequentie (Hz), klinisch gerapporteerd uit het EEG-verslag","thetaPct":"relatieve thetapower (%), uit kwantitatief EEG"}},"groups":["Subjectieve klachten","Psychiatrie","MCI","Probable AD","DLB","FTD","VaD","Dementie anders","Neurologie anders"],"measures":{"alphaPeak":{"Subjectieve klachten|A":[[40,90,10.335,0.899,9.0,10.0,10.38,10.94,12.0],[45,230,10.15,0.872,9.0,9.5,10.0,10.5,11.5],[50,418,10.059,0.926,8.75,9.5,10.0,10.5,11.5],[55,574,9.941,0.936,8.5,9.5,10.0,10.5,11.5],[60,620,9.86,0.951,8.5,9.25,10.0,10.5,11.5],[65,542,9.76,0.939,8.25,9.0,10.0,10.5,11.5],[70,383,9.702,0.934,8.3,9.0,9.5,10.3,11.5],[75,208,9.638,0.981,8.25,9.0,9.5,10.35,11.5],[80,76,9.585,1.039,8.0,9.0,9.5,10.5,11.12],[85,17,9.488,1.214,7.8,8.75,9.25,10.25,11.5]],"Subjectieve klachten|M":[[40,53,10.182,0.908,9.0,9.5,10.25,10.5,11.35],[45,115,9.94,0.889,8.5,9.5,10.0,10.5,11.06],[50,221,9.868,0.918,8.5,9.25,10.0,10.5,11.0],[55,303,9.75,0.936,8.32,9.0,10.0,10.5,11.0],[60,361,9.678,0.924,8.25,9.0,9.75,10.25,11.0],[65,318,9.578,0.9,8.0,9.0,9.5,10.0,11.0],[70,238,9.524,0.844,8.23,9.0,9.5,10.0,11.0],[75,123,9.472,0.902,8.0,9.0,9.5,10.0,11.0],[80,48,9.443,0.991,8.0,8.94,9.5,10.0,11.0]],"Subjectieve klachten|F":[[40,37,10.554,0.851,9.46,10.0,10.5,11.0,12.1],[45,115,10.359,0.804,9.21,10.0,10.25,11.0,11.82],[50,197,10.273,0.89,9.0,9.83,10.0,10.5,12.0],[55,271,10.155,0.891,9.0,9.5,10.0,10.5,12.0],[60,259,10.114,0.932,8.5,9.5,10.0,10.5,12.0],[65,224,10.018,0.935,8.5,9.5,10.0,10.5,11.75],[70,145,9.994,1.001,8.5,9.25,10.0,10.5,11.95],[75,85,9.878,1.045,8.5,9.0,10.0,10.5,11.75],[80,28,9.829,1.093,8.5,9.0,9.75,10.62,11.5]],"Psychiatrie|A":[[40,62,10.028,0.821,8.76,9.5,10.0,10.5,11.5],[45,140,9.935,1.004,8.0,9.45,10.0,10.5,11.5],[50,241,9.895,0.992,8.0,9.5,10.0,10.5,11.5],[55,327,9.817,0.978,8.1,9.0,10.0,10.5,11.0],[60,315,9.813,0.928,8.44,9.0,10.0,10.5,11.0],[65,234,9.768,0.89,8.5,9.0,9.78,10.45,11.0],[70,125,9.741,0.904,8.29,9.25,9.75,10.08,11.0],[75,59,9.544,0.886,8.0,9.0,9.5,10.0,10.77],[80,28,9.414,1.063,7.84,8.5,9.5,10.0,10.89]],"Psychiatrie|M":[[40,34,9.963,0.833,8.82,9.31,10.0,10.44,11.5],[45,84,9.799,0.986,8.07,9.19,10.0,10.5,11.21],[50,147,9.739,0.958,8.0,9.0,10.0,10.5,11.0],[55,208,9.662,0.945,8.04,9.0,9.75,10.5,11.0],[60,199,9.674,0.887,8.25,9.0,9.75,10.4,11.0],[65,142,9.674,0.887,8.25,9.0,9.5,10.29,11.0],[70,68,9.642,0.838,8.04,9.0,9.5,10.0,11.0],[75,28,9.35,0.853,8.0,8.88,9.5,10.0,10.66],[80,15,9.2,0.846,7.92,8.5,9.25,9.75,10.5]],"Psychiatrie|F":[[40,28,10.107,0.815,8.84,9.5,10.0,10.55,11.5],[45,56,10.138,1.004,8.38,9.5,10.0,11.0,11.5],[50,94,10.138,0.999,8.32,9.5,10.0,10.5,11.65],[55,119,10.089,0.98,8.46,9.5,10.0,10.5,11.75],[60,116,10.051,0.951,8.5,9.5,10.0,10.5,11.75],[65,92,9.914,0.878,8.5,9.5,10.0,10.5,11.5],[70,57,9.858,0.97,8.5,9.3,10.0,10.3,11.6],[75,31,9.719,0.892,8.47,9.4,9.75,10.15,10.88]],"MCI|A":[[45,38,9.758,0.95,8.5,9.0,9.5,10.5,11.07],[50,93,9.855,0.896,8.5,9.3,9.75,10.5,11.0],[55,190,9.762,0.901,8.5,9.0,9.75,10.5,11.0],[60,329,9.649,0.93,8.25,9.0,9.5,10.0,11.0],[65,425,9.525,0.945,8.0,9.0,9.5,10.0,11.0],[70,402,9.466,0.927,8.0,9.0,9.5,10.0,11.0],[75,254,9.388,0.935,8.0,9.0,9.5,10.0,11.0],[80,108,9.368,0.921,7.87,9.0,9.5,10.0,11.0],[85,26,9.112,1.173,7.39,8.31,9.0,10.0,11.06]],"MCI|M":[[45,29,9.631,0.864,8.5,9.0,9.5,10.5,11.0],[50,64,9.753,0.868,8.5,9.0,9.5,10.5,11.0],[55,121,9.622,0.838,8.5,9.0,9.5,10.0,11.0],[60,202,9.514,0.938,8.0,9.0,9.5,10.0,11.0],[65,265,9.335,0.931,8.0,8.8,9.0,10.0,11.0],[70,257,9.294,0.936,8.0,8.75,9.12,10.0,11.0],[75,167,9.23,0.909,8.0,8.62,9.0,9.9,11.0],[80,72,9.313,0.922,7.78,8.95,9.38,10.0,11.0],[85,17,9.124,1.106,7.69,8.25,9.0,10.0,10.7]],"MCI|F":[[50,29,10.082,0.932,9.0,9.5,10.0,11.0,11.8],[55,69,10.007,0.959,8.5,9.5,10.0,11.0,11.5],[60,127,9.865,0.878,8.5,9.25,10.0,10.5,11.35],[65,160,9.841,0.884,8.5,9.19,10.0,10.5,11.5],[70,145,9.771,0.829,8.55,9.0,9.8,10.0,11.0],[75,87,9.691,0.913,8.32,9.0,9.5,10.0,11.0],[80,36,9.476,0.92,8.19,9.0,9.5,10.0,11.0]],"Probable AD|A":[[45,48,9.286,1.383,6.35,8.5,9.5,10.25,10.91],[50,192,9.42,1.406,6.59,8.75,9.92,10.5,11.0],[55,393,9.395,1.334,6.9,8.75,9.5,10.5,11.0],[60,631,9.39,1.293,7.0,8.62,9.5,10.25,11.0],[65,777,9.365,1.174,7.29,8.6,9.5,10.0,11.0],[70,789,9.309,1.145,7.25,8.5,9.5,10.0,11.0],[75,600,9.205,1.105,7.25,8.5,9.18,10.0,11.0],[80,325,9.025,1.176,7.0,8.3,9.0,9.8,11.0],[85,103,8.733,1.181,7.0,8.0,9.0,9.5,10.25]],"Probable AD|M":[[45,17,9.576,1.108,8.0,9.0,9.5,10.5,11.1],[50,94,9.486,1.363,6.91,9.0,9.5,10.5,11.26],[55,191,9.404,1.306,7.0,8.78,9.5,10.5,11.0],[60,306,9.273,1.281,7.0,8.5,9.5,10.0,11.0],[65,368,9.176,1.161,7.0,8.5,9.0,10.0,11.0],[70,376,9.038,1.132,7.0,8.5,9.0,10.0,10.62],[75,294,8.949,1.058,7.0,8.33,9.0,9.63,10.5],[80,164,8.728,1.118,7.0,8.0,9.0,9.5,10.5],[85,52,8.449,1.076,6.89,8.0,8.62,9.0,9.86]],"Probable AD|F":[[45,31,9.126,1.506,6.0,8.25,10.0,10.08,10.62],[50,98,9.356,1.449,6.0,8.5,10.0,10.5,11.0],[55,202,9.386,1.363,6.76,8.5,9.5,10.5,11.0],[60,325,9.5,1.296,7.0,9.0,9.58,10.5,11.16],[65,409,9.534,1.161,7.5,9.0,9.5,10.25,11.5],[70,413,9.556,1.102,7.5,9.0,9.5,10.25,11.0],[75,306,9.451,1.095,7.56,9.0,9.5,10.0,11.0],[80,161,9.328,1.159,7.5,8.75,9.5,10.0,11.0],[85,51,9.023,1.222,7.75,8.38,9.0,9.75,11.0]],"DLB|A":[[55,23,7.897,1.352,6.3,7.0,8.0,8.32,9.95],[60,64,7.875,1.093,6.5,7.0,8.0,8.5,9.5],[65,102,7.792,1.114,6.11,7.0,7.75,8.5,9.5],[70,119,7.7,1.066,6.09,7.0,7.5,8.5,9.5],[75,88,7.58,1.093,6.04,7.0,7.38,8.5,9.72],[80,49,7.613,1.089,6.5,7.0,7.25,8.5,9.45]],"DLB|M":[[55,20,7.682,1.086,6.21,7.0,7.5,8.31,9.53],[60,53,7.725,0.976,6.4,7.0,7.75,8.5,9.5],[65,80,7.611,0.979,6.09,7.0,7.5,8.3,9.5],[70,91,7.587,1.042,6.05,7.0,7.5,8.3,9.4],[75,68,7.466,1.059,6.04,6.95,7.0,8.0,9.0],[80,39,7.641,1.176,6.45,7.0,7.0,8.5,9.83]],"DLB|F":[[65,22,8.448,1.337,6.53,7.64,8.5,9.38,10.0],[70,28,8.068,1.081,6.5,7.44,8.12,8.57,9.82],[75,20,7.965,1.147,6.47,7.19,7.62,8.57,10.0]],"FTD|A":[[45,23,9.962,0.801,8.55,9.5,10.0,10.5,11.0],[50,63,9.947,1.11,8.5,9.28,10.0,10.5,11.95],[55,131,9.821,1.004,8.5,9.12,9.75,10.5,11.38],[60,176,9.649,0.992,8.5,9.0,9.5,10.0,11.25],[65,181,9.552,0.88,8.3,9.0,9.5,10.0,11.0],[70,123,9.43,0.851,8.0,9.0,9.5,10.0,10.95],[75,68,9.465,0.844,8.0,9.0,9.5,10.0,11.0],[80,25,9.264,0.837,8.0,8.5,9.5,10.0,10.4]],"FTD|M":[[50,36,9.869,0.939,8.94,9.25,9.88,10.25,11.0],[55,72,9.728,0.94,8.5,9.0,9.5,10.25,11.0],[60,101,9.566,0.934,8.5,9.0,9.5,10.0,11.0],[65,109,9.477,0.854,8.0,9.0,9.5,10.0,10.9],[70,81,9.39,0.828,8.0,9.0,9.5,10.0,10.5],[75,48,9.346,0.821,8.0,9.0,9.5,10.0,10.5],[80,20,9.152,0.873,7.99,8.5,9.0,10.0,10.5]],"FTD|F":[[50,27,10.051,1.316,8.15,9.4,10.0,10.75,12.35],[55,59,9.934,1.074,8.5,9.28,10.0,10.5,11.77],[60,75,9.761,1.062,8.5,9.0,9.5,10.5,11.4],[65,72,9.666,0.913,8.5,9.0,9.5,10.5,11.0],[70,42,9.507,0.898,8.5,8.85,9.5,10.0,11.0],[75,20,9.75,0.852,8.48,9.38,9.88,10.0,11.03]],"VaD|A":[[55,24,9.356,1.198,7.15,8.79,9.46,10.5,10.5],[60,39,9.346,1.107,7.45,8.62,9.5,10.25,10.55],[65,48,9.019,1.179,6.67,8.5,9.0,9.62,10.5],[70,61,8.871,1.066,7.25,8.08,9.0,9.5,10.5],[75,50,8.737,1.168,6.82,8.0,8.62,9.5,11.0],[80,33,8.804,1.198,7.11,8.0,8.75,9.5,11.1]],"VaD|M":[[55,15,9.196,1.401,6.7,8.5,9.5,10.25,10.65],[60,27,9.164,1.2,7.15,8.5,9.42,10.0,10.85],[65,31,8.801,1.26,6.5,8.17,9.0,9.5,10.75],[70,40,8.72,1.075,6.74,8.0,8.92,9.5,10.21],[75,31,8.584,1.145,6.62,8.0,8.5,9.25,10.58],[80,21,8.672,1.093,7.25,8.0,8.5,9.0,11.0]],"VaD|F":[[65,17,9.417,0.922,8.37,8.5,9.25,10.5,10.5],[70,21,9.159,1.011,7.83,8.5,9.0,9.5,10.5],[75,19,8.986,1.194,7.21,8.5,9.0,9.5,11.27]],"Dementie anders|A":[[50,21,9.383,1.114,7.0,9.0,9.5,10.0,10.5],[55,48,9.387,1.101,7.77,8.5,9.5,10.0,11.19],[60,74,9.53,1.036,7.93,9.0,9.5,10.0,11.34],[65,100,9.376,1.017,8.0,8.5,9.25,10.0,11.1],[70,88,9.313,1.018,7.5,8.5,9.34,10.0,11.0],[75,68,9.099,1.0,7.5,8.5,9.0,9.81,10.56],[80,27,9.089,0.98,7.5,8.5,9.0,9.88,10.35]],"Dementie anders|M":[[50,17,9.415,1.046,7.6,9.0,9.5,10.0,10.65],[55,34,9.316,1.074,7.78,8.5,9.5,10.0,11.34],[60,47,9.483,1.025,7.86,8.75,9.5,10.0,11.17],[65,54,9.286,0.984,8.0,8.5,9.0,10.0,11.0],[70,45,9.222,1.046,7.5,8.5,9.0,10.0,10.95],[75,33,8.868,1.032,7.3,8.4,9.0,9.5,10.6],[80,15,8.86,1.205,7.35,7.95,8.5,9.75,10.65]],"Dementie anders|F":[[60,27,9.611,1.07,8.15,9.0,9.5,10.25,11.37],[65,46,9.481,1.056,8.12,8.75,9.34,10.0,11.4],[70,43,9.408,0.992,8.5,8.75,9.38,10.0,11.41],[75,35,9.317,0.932,8.2,8.75,9.5,10.0,10.53]],"Neurologie anders|A":[[40,27,9.914,0.959,8.4,9.5,10.0,10.34,11.5],[45,36,9.803,1.004,7.88,9.44,10.0,10.41,11.5],[50,67,9.453,1.177,7.36,8.75,9.5,10.0,11.0],[55,96,9.384,1.055,7.5,8.75,9.5,10.0,11.0],[60,134,9.382,1.029,7.5,8.75,9.5,10.0,11.0],[65,128,9.339,0.951,7.65,8.5,9.5,10.0,11.0],[70,99,9.268,0.951,7.5,8.5,9.5,10.0,10.5],[75,52,9.132,0.91,7.5,8.5,9.12,9.81,10.5],[80,22,9.232,0.747,8.03,8.81,9.15,9.88,10.29]],"Neurologie anders|M":[[40,20,9.665,0.891,8.21,9.19,10.0,10.0,10.55],[45,23,9.567,1.019,7.55,9.0,10.0,10.12,10.5],[50,42,9.39,1.04,7.5,8.56,9.5,10.0,10.74],[55,64,9.359,0.965,7.54,8.5,9.5,10.0,11.0],[60,89,9.301,0.952,7.6,8.5,9.5,10.0,10.9],[65,89,9.222,0.965,7.5,8.5,9.5,10.0,10.5],[70,63,9.13,0.929,7.28,8.5,9.25,10.0,10.48],[75,31,9.068,0.911,7.25,8.5,9.0,9.62,10.28]],"Neurologie anders|F":[[50,25,9.559,1.393,7.1,9.0,10.0,10.3,11.4],[55,32,9.434,1.231,7.28,9.0,9.5,10.0,11.0],[60,45,9.543,1.161,7.6,9.0,9.67,10.0,11.0],[65,39,9.605,0.873,8.22,9.0,9.67,10.0,11.0],[70,36,9.508,0.955,7.9,9.0,9.58,10.0,11.0],[75,21,9.227,0.923,7.6,9.0,9.25,10.0,10.5]]},"thetaPct":{"Subjectieve klachten|A":[[40,31,7.524,3.082,3.25,5.25,7.5,9.5,13.0],[45,84,8.377,6.649,3.06,5.0,7.4,10.0,15.0],[50,144,8.569,5.918,3.0,5.0,7.6,10.0,16.7],[55,200,8.593,6.019,3.0,5.0,7.33,10.0,19.05],[60,206,8.454,5.193,3.0,5.0,7.0,10.0,20.0],[65,177,8.771,5.522,3.0,5.0,7.0,10.0,22.0],[70,117,8.981,5.412,3.63,5.0,7.2,10.3,22.2],[75,56,9.628,5.471,4.22,5.51,8.76,11.62,22.0],[80,16,9.343,5.412,4.7,5.51,8.0,11.62,17.5]],"Subjectieve klachten|M":[[40,16,7.827,3.577,2.85,5.3,7.85,10.0,13.5],[45,35,8.48,3.844,2.83,6.0,8.0,10.5,14.3],[50,73,8.757,4.409,3.0,6.0,8.0,11.0,18.2],[55,111,8.673,4.869,3.0,5.02,8.0,10.2,20.0],[60,125,9.043,5.4,3.08,5.14,7.5,10.3,22.0],[65,100,9.389,5.752,3.85,5.0,8.0,11.0,23.03],[70,63,10.247,6.0,5.0,6.0,8.3,12.5,24.8],[75,28,10.307,5.938,5.0,5.0,9.0,12.25,23.6]],"Subjectieve klachten|F":[[40,15,7.2,2.534,3.85,5.5,7.0,8.0,11.6],[45,49,8.304,8.122,3.5,5.0,7.0,9.0,15.0],[50,71,8.377,7.175,3.0,5.0,7.25,9.72,15.0],[55,89,8.492,7.23,3.0,4.75,7.0,9.85,18.0],[60,81,7.546,4.746,3.0,4.1,7.0,9.0,16.0],[65,77,7.967,5.133,3.0,4.75,7.0,9.0,16.4],[70,54,7.504,4.228,3.0,5.0,6.22,9.0,15.0],[75,28,8.949,4.975,3.97,5.92,7.25,10.25,15.65]],"Psychiatrie|A":[[40,27,9.363,5.23,2.86,5.0,9.0,15.0,17.49],[45,48,9.354,5.723,2.87,5.07,7.9,13.1,17.47],[50,85,8.937,7.955,2.84,5.0,7.0,10.0,17.57],[55,112,9.447,7.486,3.04,5.22,7.55,11.12,22.62],[60,110,9.069,7.139,3.13,5.35,7.0,10.0,20.37],[65,79,9.45,5.321,3.95,6.2,8.0,10.55,21.75],[70,37,9.985,8.984,4.0,6.5,7.1,10.0,25.6],[75,16,13.608,12.767,4.75,6.54,9.0,15.0,34.5]],"Psychiatrie|M":[[45,25,9.686,6.459,2.84,5.0,9.0,13.0,17.03],[50,46,10.269,10.107,2.85,5.0,7.46,12.75,26.55],[55,58,10.662,9.435,3.0,5.35,8.0,13.0,25.47],[60,55,10.063,9.219,3.47,5.0,7.32,11.5,25.06],[65,37,9.662,5.999,4.0,5.5,8.0,11.0,24.2],[70,16,8.162,6.003,3.38,4.75,6.75,10.07,15.25]],"Psychiatrie|F":[[45,23,8.994,4.918,3.2,6.0,7.8,12.5,17.53],[50,39,7.367,3.77,2.95,5.0,6.2,8.65,16.0],[55,54,8.143,4.276,3.16,5.25,7.0,10.0,16.0],[60,55,8.074,3.985,3.16,6.0,7.0,10.0,15.24],[65,42,9.263,4.71,3.55,6.45,8.3,10.0,18.84],[70,21,11.374,10.657,6.0,7.0,8.0,10.0,25.0]],"MCI|A":[[50,27,8.423,3.702,4.0,5.62,8.0,11.0,14.4],[55,59,9.302,5.213,3.86,6.0,9.0,11.0,18.13],[60,110,9.392,5.582,3.54,6.0,8.0,12.0,18.72],[65,153,11.087,8.094,3.56,6.0,8.0,14.0,26.6],[70,159,12.028,9.251,3.86,6.24,8.0,15.0,30.2],[75,110,13.373,10.709,3.94,7.0,8.88,16.67,36.1],[80,53,13.699,11.582,4.0,6.23,8.5,16.0,41.6]],"MCI|M":[[50,18,8.355,3.695,4.0,4.5,8.5,10.75,13.51],[55,36,10.114,5.856,4.0,6.0,9.0,11.5,19.48],[60,67,10.215,6.356,4.0,6.0,9.0,12.34,20.7],[65,100,12.211,8.946,3.9,7.0,9.0,15.0,30.0],[70,107,13.201,10.159,4.0,7.0,8.8,15.5,35.7],[75,77,14.578,11.646,3.98,7.0,9.9,19.0,44.2],[80,36,15.513,12.927,4.75,7.0,9.95,19.0,44.25]],"MCI|F":[[55,23,8.032,3.786,2.42,5.12,7.5,11.0,14.75],[60,43,8.11,3.824,3.47,5.0,7.5,11.5,15.0],[65,53,8.968,5.668,3.49,5.0,7.5,11.0,18.34],[70,52,9.616,6.469,3.56,5.0,7.75,12.1,23.7],[75,33,10.561,7.544,3.6,5.02,7.5,12.3,25.99],[80,17,9.858,6.879,3.6,5.0,8.0,12.3,23.6]],"Probable AD|A":[[50,68,18.002,8.405,6.17,11.0,18.0,23.25,30.68],[55,162,18.191,9.133,6.0,11.0,16.99,25.0,33.0],[60,249,18.499,11.707,4.78,10.1,16.0,23.4,38.0],[65,291,17.429,11.72,4.29,9.74,15.0,22.0,38.25],[70,289,18.102,13.611,4.62,9.0,15.0,21.0,48.0],[75,239,18.089,13.542,4.39,8.65,15.0,21.68,50.0],[80,152,20.858,15.925,4.61,9.23,15.5,27.0,56.91],[85,60,21.467,16.815,4.0,8.72,16.0,27.75,59.28]],"Probable AD|M":[[50,35,18.573,9.246,6.35,11.25,18.22,25.0,30.84],[55,74,18.856,10.485,4.33,11.0,17.05,25.0,36.05],[60,120,18.671,12.565,4.19,10.0,15.57,25.0,40.25],[65,147,17.551,12.595,4.14,9.09,14.37,22.5,39.67],[70,152,18.803,14.58,4.64,9.0,15.0,24.0,50.42],[75,130,20.524,15.141,5.0,9.35,15.09,28.35,52.49],[80,78,25.352,17.584,5.42,11.5,21.18,37.12,60.6],[85,34,28.059,17.766,8.62,13.5,23.7,42.45,61.75]],"Probable AD|F":[[50,33,17.396,7.506,6.35,11.0,17.65,22.0,30.46],[55,88,17.632,7.838,6.73,11.0,16.95,23.0,31.0],[60,129,18.339,10.896,6.0,11.0,16.99,23.0,34.6],[65,144,17.305,10.796,4.75,10.0,15.0,22.0,33.85],[70,137,17.324,12.454,4.62,9.0,15.0,20.27,40.8],[75,109,15.184,10.708,4.0,8.0,13.0,19.0,38.04],[80,74,16.122,12.414,4.0,8.04,13.0,19.52,42.05],[85,26,12.848,10.692,3.62,5.0,9.1,16.0,38.12]],"DLB|A":[[60,22,33.109,14.245,14.25,22.75,31.0,44.0,56.75],[65,31,31.794,15.149,9.5,20.7,31.0,39.5,59.5],[70,33,30.582,14.38,11.6,20.4,31.0,38.0,59.0],[75,26,29.162,14.313,9.5,19.25,27.5,38.96,45.8],[80,17,28.312,13.648,9.04,15.0,32.0,39.11,46.08]],"DLB|M":[[60,21,33.781,14.235,14.0,28.0,31.0,46.0,57.0],[65,27,31.504,14.192,7.7,21.5,31.0,39.5,55.5],[70,28,29.722,13.634,10.1,20.3,31.0,38.12,53.85],[75,19,27.411,12.65,7.7,17.5,24.2,38.8,44.0]],"FTD|A":[[50,23,8.483,4.66,2.2,5.9,7.0,9.21,16.0],[55,51,9.056,8.582,3.05,5.0,7.0,10.0,18.59],[60,69,9.944,9.406,3.04,5.0,7.0,11.0,21.6],[65,64,10.782,11.25,3.1,5.0,7.0,11.25,27.1],[70,39,11.413,11.207,3.9,5.05,8.0,12.5,30.15],[75,20,12.163,12.271,4.6,5.0,8.25,14.0,31.3]],"FTD|M":[[55,32,10.272,10.281,3.06,5.0,7.0,11.08,19.94],[60,47,11.335,10.865,3.03,5.5,8.0,13.0,26.2],[65,46,12.326,12.879,3.02,5.0,7.5,13.0,44.12],[70,31,12.406,12.315,3.5,5.25,9.5,13.0,38.75],[75,16,12.722,13.581,4.25,5.0,8.25,12.25,36.5]],"FTD|F":[[55,19,7.009,3.938,3.27,5.0,6.0,7.65,15.31],[60,22,6.973,3.788,3.52,5.0,5.9,8.3,14.75],[65,18,6.834,2.645,3.92,5.0,6.0,8.3,10.6]],"VaD|A":[[60,16,16.635,15.519,4.81,8.0,12.46,17.25,42.75],[65,25,17.878,17.641,5.2,8.0,12.0,17.3,61.52],[70,28,21.444,17.021,6.18,9.02,17.15,28.5,58.65],[75,25,22.881,17.461,5.76,9.85,18.0,30.0,61.8]],"VaD|M":[[65,19,20.35,19.558,7.33,8.0,13.0,20.5,66.4],[70,20,23.93,19.164,7.86,8.77,17.5,30.5,66.2],[75,17,26.335,19.815,7.44,9.85,22.0,32.0,66.8]],"Dementie anders|A":[[55,22,12.348,12.313,3.0,5.1,7.5,12.75,38.53],[60,36,13.291,11.556,2.84,5.3,8.95,15.09,38.25],[65,39,15.104,12.974,2.99,6.0,10.0,17.68,40.0],[70,30,16.533,12.881,2.93,9.03,13.0,18.84,44.05],[75,16,17.823,15.041,2.97,10.0,12.55,18.55,49.75]],"Dementie anders|M":[[55,16,9.766,8.097,2.75,4.75,7.5,11.32,28.4],[60,26,12.099,9.888,2.53,5.25,8.95,15.0,31.6],[65,25,14.607,12.315,3.0,6.56,10.0,15.37,36.85],[70,18,16.639,13.19,2.91,9.03,13.0,18.84,40.1]],"Neurologie anders|A":[[50,18,11.056,10.625,3.83,6.0,7.5,10.75,24.5],[55,23,11.677,10.571,3.4,5.8,7.0,14.0,28.61],[60,33,14.202,12.079,2.8,6.0,11.0,19.0,42.6],[65,36,14.169,10.638,2.97,7.75,11.0,19.27,36.5],[70,30,14.749,11.278,2.58,8.05,11.0,21.25,38.3],[75,18,13.304,9.055,3.9,7.83,10.85,17.25,30.49]],"Neurologie anders|M":[[55,15,7.821,3.908,3.2,4.54,7.0,10.0,14.0],[60,22,13.45,11.306,3.36,6.25,10.15,14.0,40.2],[65,24,13.967,11.005,3.3,6.52,11.5,18.25,38.6],[70,20,16.063,11.919,3.23,8.09,12.5,22.0,41.2]]}},"reactivity":{"Subjectieve klachten":[1158,97.4,2.6,0.0],"Psychiatrie":[594,97.3,2.4,0.3],"MCI":[687,91.7,8.0,0.3],"Probable AD":[1460,71.4,27.3,1.4],"DLB":[209,22.5,71.3,6.2],"FTD":[287,94.1,5.9,0.0],"VaD":[107,65.4,34.6,0.0],"Dementie anders":[166,82.5,16.9,0.6],"Neurologie anders":[245,84.9,13.9,1.2]}};
+
+/* ==================== normatieve vergelijking ================
+ * Referentiewaarden komen uit een eigen bestand; brAIn levert geen normen mee.
+ * De stratificatie is een schuivend leeftijdsvenster: voor elke maat worden
+ * alleen proefpersonen binnen ±N jaar van de patiënt gebruikt. Dat is
+ * eerlijker dan brede leeftijdsklassen, waarin iemand van 64 en van 45 in
+ * hetzelfde vakje belanden.
+ */
+function parseTable(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim().length);
+  if (lines.length < 2) throw new Error('Bestand bevat te weinig regels.');
+  const cand = [';', '\t', ','];
+  const delim = cand.map(d => ({d, n: lines[0].split(d).length}))
+                    .sort((a, b) => b.n - a.n)[0].d;
+  const split = l => {
+    const out = []; let cur = '', q = false;
+    for (let i=0;i<l.length;i++){
+      const c = l[i];
+      if (c === '"'){ q = !q; continue; }
+      if (c === delim && !q){ out.push(cur); cur = ''; continue; }
+      cur += c;
+    }
+    out.push(cur);
+    return out.map(v => v.trim());
+  };
+  const cols = split(lines[0]).map((h, i) => h || `kolom ${i+1}`);
+  const rows = lines.slice(1).map(split).filter(r => r.length >= cols.length - 1);
+  return {cols, rows, delim};
+}
+
+function numOf(v){
+  if (v == null) return NaN;
+  let s = String(v).trim().replace(/\s/g, '');
+  if (!s) return NaN;
+  // Nederlands Excel: puntjes als duizendtal, komma als decimaal
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+  const n = parseFloat(s);
+  return isFinite(n) ? n : NaN;
+}
+
+const MEASURES = [
+  {key:'pdrFreq', label:'PDR-frequentie', unit:'Hz',
+   pat:/pdr.*(freq|hz)|piek.*freq|peak.*freq|\biaf\b|alpha.*peak|dominant.*freq/i,
+   get: () => S.pdr && S.pdr.res.medianF},
+  {key:'pdrPct', label:'PDR aanwezig', unit:'%',
+   pat:/pdr.*(pct|%|percent|aanwezig|present)/i,
+   get: () => S.pdr && S.pdr.res.pct},
+  {key:'react', label:'Reactiviteit', unit:'% attenuatie',
+   pat:/reactiv|attenuat/i,
+   get: () => S.pdr && S.pdr.res.react && !S.pdr.res.react.insufficient
+              ? S.pdr.res.react.atten : null},
+  {key:'exponent', label:'Aperiodieke exponent', unit:'',
+   pat:/exponent|aperiodi|1\/f|slope/i,
+   get: () => bandMean(r => r.exponent)},
+  ...BAND_DEFS.map(([name], bi) => ({
+    key:'b'+bi, label:name, unit:'% power',
+    pat: new RegExp(name.replace(' ', '.?') + '|' +
+      ({delta:'delta', theta:'theta', 'lage alfa':'low.?alpha|alpha1|alfa1',
+        'hoge alfa':'high.?alpha|alpha2|alfa2', beta:'beta', gamma:'gamma'})[name], 'i'),
+    get: () => bandMean(r => r.pct[bi])
+  })),
+  {key:'alphaTot', label:'alfa totaal 8–13', unit:'% power',
+   pat:/(alfa|alpha)/i, not:/lage|hoge|low|high|alfa\s*[12]|alpha\s*[12]|[12]\b/i,
+   get: () => {
+     const i = BAND_DEFS.findIndex(b => b[0] === 'lage alfa');
+     return bandMean(r => r.pct[i] + r.pct[i+1]);
+   }}
+];
+
+function bandMean(f){
+  if (!S.bands) return null;
+  const ok = S.bands.rows.filter(r => !r.empty).map(f).filter(v => v != null && isFinite(v));
+  return ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;
+}
+
+function patientSexFrom(edf){
+  // EDF+ patiëntveld: code, geslacht, geboortedatum, naam.
+  // Nederlandse systemen schrijven soms V in plaats van F.
+  const parts = String(edf.patient || '').trim().split(/\s+/);
+  for (const p of parts.slice(0, 3)){
+    const t = p.toUpperCase();
+    if (t === 'M') return 'M';
+    if (t === 'F' || t === 'V') return 'F';
+  }
+  return null;
+}
+
+function patientAgeFrom(edf){
+  // EDF+ zet de geboortedatum in het patiëntveld als dd-MMM-yyyy
+  const m = /(\d{2})-([A-Z]{3})-(\d{4})/i.exec(edf.patient || '');
+  if (!m) return null;
+  const mon = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']
+    .indexOf(m[2].toUpperCase());
+  if (mon < 0) return null;
+  const born = new Date(+m[3], mon, +m[1]);
+  const d = /(\d{2})\.(\d{2})\.(\d{2})/.exec(edf.startDate || '');
+  if (!d) return null;
+  const yy = +d[3];
+  const rec = new Date(yy > 70 ? 1900+yy : 2000+yy, +d[2]-1, +d[1]);
+  const age = (rec - born)/(365.2425*24*3600*1000);
+  return age > 0 && age < 120 ? age : null;
+}
+
+function adcStats(measure, group, sex, age){
+  const cells = ADC_NORMS.measures[measure];
+  const key = `${group}|${sex || 'A'}`;
+  const rows = cells[key] || cells[`${group}|A`];
+  if (!rows || !rows.length) return null;
+  // lineair interpoleren tussen de leeftijdsmiddelpunten; buiten het bereik
+  // de dichtstbijzijnde cel, maar dan wel gemarkeerd
+  let lo = null, hi = null;
+  for (const r of rows){
+    if (r[0] <= age && (!lo || r[0] > lo[0])) lo = r;
+    if (r[0] >= age && (!hi || r[0] < hi[0])) hi = r;
+  }
+  if (!lo && !hi) return null;
+  const extrap = !lo || !hi;
+  if (!lo) lo = hi; if (!hi) hi = lo;
+  const t = (hi[0] === lo[0]) ? 0 : (age - lo[0])/(hi[0] - lo[0]);
+  const mix = i => lo[i] + (hi[i] - lo[i])*t;
+  return {
+    n: Math.round(mix(1)), mean: mix(2), sd: mix(3),
+    q: [mix(4), mix(5), mix(6), mix(7), mix(8)],
+    extrap, ageLo: lo[0], ageHi: hi[0]
+  };
+}
+
+// percentiel uit de opgeslagen kwantielen, zonder normaliteitsaanname
+function percentileFromQ(q, v){
+  const p = [5, 25, 50, 75, 95];
+  if (v <= q[0]) return Math.max(0.5, 5*v/Math.max(q[0], 1e-9));
+  if (v >= q[4]) return 97.5;
+  for (let i=0;i<4;i++){
+    if (v >= q[i] && v <= q[i+1]){
+      const f = (q[i+1] === q[i]) ? 0 : (v - q[i])/(q[i+1] - q[i]);
+      return p[i] + f*(p[i+1] - p[i]);
+    }
+  }
+  return 50;
+}
+
+function normStats(colIdx, age, window, sexIdx, sex){
+  const {rows} = S.norms.table;
+  const ageIdx = S.norms.ageIdx;
+  const vals = [];
+  for (const r of rows){
+    const a = numOf(r[ageIdx]);
+    if (!isFinite(a) || Math.abs(a - age) > window) continue;
+    if (sexIdx >= 0 && sex){
+      const s = String(r[sexIdx] || '').trim().toUpperCase()[0];
+      if (s && s !== sex) continue;
+    }
+    const v = numOf(r[colIdx]);
+    if (isFinite(v)) vals.push(v);
+  }
+  if (vals.length < 3) return {n: vals.length};
+  const mean = vals.reduce((a,b)=>a+b,0)/vals.length;
+  const sd = Math.sqrt(vals.reduce((a,b)=>a+(b-mean)**2,0)/(vals.length-1));
+  return {n: vals.length, mean, sd, vals};
+}
+
+/* ---------- normatieve vergelijking: weergave ---------- */
+function buildNormMapping(){
+  const {cols} = S.norms.table;
+  const opts = extra => '<option value="-1">—</option>' +
+    cols.map((c, i) => `<option value="${i}">${c}</option>`).join('');
+
+  const taken = new Set();
+  const guess = (pat, not) => {
+    const i = cols.findIndex((c, k) =>
+      !taken.has(k) && pat.test(c) && !(not && not.test(c)));
+    if (i >= 0) taken.add(i);
+    return i;
+  };
+  S.norms.ageIdx = guess(/leeftijd|\bage\b|lft/i);
+  S.norms.sexIdx = guess(/geslacht|\bsex\b|gender|\bm\/v\b/i);
+  S.norms.map = {};
+  // meest specifieke maten eerst, zodat 'alfa totaal' niet een subbandkolom inpikt
+  [...MEASURES].sort((a, b) => (b.not ? 0 : 1) - (a.not ? 0 : 1))
+    .forEach(m => { S.norms.map[m.key] = guess(m.pat, m.not); });
+
+  let h = `<div class="normmap">
+    <label>Leeftijdskolom<select id="nmAge">${opts()}</select></label>
+    <label>Geslacht (optioneel)<select id="nmSex">${opts()}</select></label>`;
+  MEASURES.forEach(m => {
+    h += `<label>${m.label}<select data-key="${m.key}" class="nmMeas">${opts()}</select></label>`;
+  });
+  h += '</div>';
+  el('normMap').innerHTML = h;
+
+  el('nmAge').value = S.norms.ageIdx;
+  el('nmSex').value = S.norms.sexIdx;
+  document.querySelectorAll('.nmMeas').forEach(sel => {
+    sel.value = S.norms.map[sel.dataset.key];
+    sel.onchange = () => { S.norms.map[sel.dataset.key] = +sel.value; showNorms(); };
+  });
+  el('nmAge').onchange = () => { S.norms.ageIdx = +el('nmAge').value; showNorms(); };
+  el('nmSex').onchange = () => { S.norms.sexIdx = +el('nmSex').value; showNorms(); };
+}
+
+function showNorms(){
+  const box = el('normResult');
+  const age = parseFloat(el('normAge').value);
+  const sex = el('normSex').value;
+  const src = el('normSrc').value;
+
+  if (!isFinite(age)){ box.innerHTML = '<div class="warn">Vul de leeftijd van de patiënt in.</div>'; return; }
+  if (!S.pdr && !S.bands){
+    box.innerHTML = '<div class="warn">Draai eerst de PDR- en/of relatieve-poweranalyse.</div>'; return;
+  }
+  if (src === 'csv'){ showNormsCsv(age, sex); return; }
+
+  const grp = el('normGroup').value;
+  const pdrF = S.pdr && S.pdr.res.medianF;
+  const ti = BAND_DEFS.findIndex(b => b[0] === 'theta');
+  const thetaP = bandMean(r => r.pct[ti]);
+
+  // dir = de richting die ongunstig is: -1 als LAAG ongunstig is (een snelle
+  // PDR is geen bevinding), +1 als HOOG ongunstig is (theta-toename wel).
+  // Tweezijdig kleuren zou een snelle achtergrond als afwijking markeren.
+  const items = [
+    {key:'alphaPeak', label:'PDR-frequentie', unit:'Hz', v:pdrF, dir:-1,
+     note:'referentie: alfapiekfrequentie uit het klinische verslag'},
+    {key:'thetaPct', label:'relatieve thetapower', unit:'%', v:thetaP, dir:+1,
+     note:'referentie: kwantitatief EEG, andere apparatuur en bandgrenzen'}
+  ];
+  const badness = (z, dir) => dir ? z*dir : Math.abs(z);
+  const zColor = (z, dir) => {
+    const b = badness(z, dir);
+    return b >= 2 ? 'var(--alert)' : b >= 1 ? 'var(--amber)' : 'var(--teal)';
+  };
+
+  let html = '<div class="tablewrap"><table class="btab"><thead><tr>' +
+    '<th>Maat</th><th>patiënt</th><th>referentie</th><th>n</th><th>z</th><th>percentiel</th>' +
+    '</tr></thead><tbody>';
+  let any = false, warns = [];
+  const zrows = [];
+
+  items.forEach(it => {
+    if (it.v == null || !isFinite(it.v)) return;
+    const st = adcStats(it.key, grp, sex, age);
+    if (!st){
+      html += `<tr><td class="chname">${it.label}</td><td>${it.v.toFixed(2)}</td>` +
+              '<td colspan="4" class="dim">geen referentiecellen voor deze combinatie</td></tr>';
+      return;
+    }
+    any = true;
+    const z = st.sd > 0 ? (it.v - st.mean)/st.sd : 0;
+    const pc = percentileFromQ(st.q, it.v);
+    const col = zColor(z, it.dir);
+    html += `<tr><td class="chname">${it.label}` +
+      `<span class="dim" style="font-size:9.5px"> ${it.unit}</span><br>` +
+      `<span class="dim" style="font-size:9px">${it.note}</span></td>` +
+      `<td>${it.v.toFixed(2)}</td>` +
+      `<td class="dim">${st.mean.toFixed(2)} ± ${st.sd.toFixed(2)}</td>` +
+      `<td class="${st.n < 30 ? 'rej' : 'dim'}">${st.n}</td>` +
+      `<td style="color:${col}">${z >= 0 ? '+' : ''}${z.toFixed(2)}</td>` +
+      `<td class="dim">${pc.toFixed(0)}</td></tr>`;
+    zrows.push({label: it.label, z, v: it.v, unit: it.unit, mean: st.mean, sd: st.sd, dir: it.dir});
+    if (st.extrap) warns.push(`Leeftijd ${age.toFixed(0)} valt buiten de referentiecellen (${st.ageLo}–${st.ageHi}); waarden zijn van de dichtstbijzijnde cel.`);
+  });
+  html += '</tbody></table></div>';
+
+  // reactiviteit is in de referentie ordinaal, dus geen z-score maar een verdeling
+  const rc = ADC_NORMS.reactivity[grp];
+  if (rc){
+    const react = S.pdr && S.pdr.res.react && !S.pdr.res.react.insufficient
+      ? S.pdr.res.react.atten : null;
+    html += `<div class="warn" style="color:var(--ink-dim)">Reactiviteit in ${grp} (n=${rc[0]}): ` +
+      `normaal ${rc[1]}%, verminderd ${rc[2]}%, afwezig ${rc[3]}%.` +
+      (react != null ? ` Deze opname: ${react.toFixed(0)}% attenuatie — de referentie is ordinaal beoordeeld, dus alleen als achtergrond te lezen.` : '') +
+      '</div>';
+  }
+
+  if (!any){ box.innerHTML = '<div class="warn">Geen maten beschikbaar; draai eerst de analyses.</div>'; return; }
+
+  warns.push(`Referentie: ${ADC_NORMS.meta.bron}, ${ADC_NORMS.meta.onderzoeken} onderzoeken, venster ${ADC_NORMS.meta.leeftijdsvenster}.`);
+  warns.push('Dit is een geheugenpolipopulatie, geen gezonde normgroep: "Subjectieve klachten" zijn verwezen patiënten bij wie geen diagnose werd gesteld. Een z-score van 0 betekent dus gemiddeld voor die groep, niet gezond.');
+  warns.push('De referentiewaarden komen uit klinische verslagen en kwantitatief EEG van een ander systeem. Verschillen in montage, referentie-elektrode, bandgrenzen en beoordelaar gaan mee in de z-score.');
+  box.innerHTML = html + `<div class="warn" style="color:var(--ink-faint)">${warns.join('<br>')}</div>`;
+  drawZPlot(zrows, grp, age, sex);
+  buildVerdict(zrows, grp, age, sex);
+}
+
+/**
+ * z-scores op één lijn. De banden zijn ±1 en ±2 SD van de referentiegroep;
+ * die staan erbij omdat een kaal z-getal makkelijk als absoluut oordeel wordt
+ * gelezen terwijl het volledig van de gekozen referentie afhangt.
+ */
+function drawZPlot(rows, grp, age, sex){
+  const host = el('normPlot');
+  host.innerHTML = '';
+  if (!rows.length) return;
+  const c = document.createElement('canvas');
+  host.appendChild(c);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(340, host.clientWidth || 640), H = 40 + rows.length*32;
+  c.width = Math.round(W*dpr); c.height = Math.round(H*dpr);
+  c.style.width = '100%'; c.style.height = H + 'px';
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#0C1315'; g.fillRect(0, 0, W, H);
+
+  const L = 168, R = 26, plotW = W - L - R;
+  const X = z => L + (Math.max(-4, Math.min(4, z)) + 4)/8*plotW;
+
+  g.fillStyle = 'rgba(71,199,193,0.09)';
+  g.fillRect(X(-2), 16, X(2)-X(-2), H-34);
+  g.fillRect(X(-1), 16, X(1)-X(-1), H-34);
+  g.strokeStyle = 'rgba(230,236,234,0.35)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(X(0), 16); g.lineTo(X(0), H-20); g.stroke();
+
+  g.font = '9.5px "IBM Plex Mono", monospace';
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#5C6E71';
+  [-4,-3,-2,-1,0,1,2,3,4].forEach(z => g.fillText(z > 0 ? '+'+z : String(z), X(z), H-17));
+
+  rows.forEach((r, i) => {
+    const y = 30 + i*32;
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.font = '10.5px "IBM Plex Mono", monospace'; g.fillStyle = '#E6ECEA';
+    g.fillText(r.label, L-10, y-5);
+    g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#5C6E71';
+    g.fillText(`${r.v.toFixed(2)} ${r.unit} \u00b7 ref ${r.mean.toFixed(2)}`, L-10, y+7);
+
+    const clamped = Math.abs(r.z) > 4;
+    const b = r.dir ? r.z*r.dir : Math.abs(r.z);
+    const col = b >= 2 ? '#E0705E' : b >= 1 ? '#E8A33D' : '#47C7C1';
+    g.strokeStyle = col; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(X(0), y); g.lineTo(X(r.z), y); g.stroke();
+    g.fillStyle = col;
+    g.beginPath(); g.arc(X(r.z), y, 4.5, 0, 2*Math.PI); g.fill();
+    g.font = '9.5px "IBM Plex Mono", monospace';
+    g.textAlign = r.z < 0 ? 'right' : 'left';
+    g.fillText((r.z >= 0 ? '+' : '') + r.z.toFixed(2) + (clamped ? ' (afgekapt)' : ''),
+               X(r.z) + (r.z < 0 ? -9 : 9), y);
+  });
+
+  g.textAlign = 'left'; g.textBaseline = 'top';
+  g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#5C6E71';
+  g.fillText(`z t.o.v. ${grp}, ${age.toFixed(0)} jaar${sex ? ', ' + sex : ''} \u00b7 banden = \u00b11 en \u00b12 SD`, 4, 4);
+}
+
+function showNormsCsv(age, sex){
+  const box = el('normResult');
+  if (!S.norms){ box.innerHTML = '<div class="warn">Laad eerst een CSV met referentiewaarden.</div>'; return; }
+  const win = parseFloat(el('normWin').value);
+  if (!(S.norms.ageIdx >= 0)){ box.innerHTML = '<div class="warn">Wijs eerst een leeftijdskolom aan.</div>'; return; }
+
+  let html = '<div class="tablewrap"><table class="btab"><thead><tr>' +
+    '<th>Maat</th><th>patiënt</th><th>referentie</th><th>n</th><th>z</th><th>percentiel</th>' +
+    '</tr></thead><tbody>';
+  let anyRow = false;
+  MEASURES.forEach(m => {
+    const ci = S.norms.map[m.key];
+    const pv = m.get();
+    if (!(ci >= 0) || pv == null || !isFinite(pv)) return;
+    anyRow = true;
+    const st = normStats(ci, age, win, S.norms.sexIdx, sex);
+    if (!(st.n >= 3)){
+      html += `<tr><td class="chname">${m.label}</td><td>${pv.toFixed(2)}</td>` +
+              `<td colspan="4" class="dim">te weinig referentiegevallen (${st.n})</td></tr>`;
+      return;
+    }
+    const z = st.sd > 0 ? (pv - st.mean)/st.sd : 0;
+    const pct = st.vals.filter(v => v < pv).length/st.vals.length*100;
+    const col = Math.abs(z) >= 2 ? 'var(--alert)' : Math.abs(z) >= 1 ? 'var(--amber)' : 'var(--ink)';
+    html += `<tr><td class="chname">${m.label}<span class="dim" style="font-size:9.5px"> ${m.unit}</span></td>` +
+      `<td>${pv.toFixed(2)}</td><td class="dim">${st.mean.toFixed(2)} ± ${st.sd.toFixed(2)}</td>` +
+      `<td class="${st.n < 20 ? 'rej' : 'dim'}">${st.n}</td>` +
+      `<td style="color:${col}">${z >= 0 ? '+' : ''}${z.toFixed(2)}</td>` +
+      `<td class="dim">${pct.toFixed(0)}</td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  if (!anyRow){ box.innerHTML = '<div class="warn">Geen maten die in beide voorkomen. Controleer de kolomtoewijzing.</div>'; return; }
+  box.innerHTML = html +
+    '<div class="warn" style="color:var(--ink-faint)">Percentiel is empirisch. Een z-score is alleen zinvol als de referentiegroep met dezelfde montage, filterinstellingen en toestand is opgenomen.</div>';
+}
+
+async function loadNorms(file){
+  try {
+    const text = await file.text();
+    const table = parseTable(text);
+    S.norms = {table, file: file.name};
+    buildNormMapping();
+    el('normHint').textContent =
+      `${table.rows.length} rijen · ${table.cols.length} kolommen · ${file.name}`;
+    el('normMap').classList.remove('hidden');
+    showNorms();
+  } catch(e){
+    el('normHint').textContent = 'kon het bestand niet lezen: ' + e.message;
+  }
+}
+
+
+/* ==================== gesproken samenvatting ================
+ * De uitspraak gaat uitdrukkelijk over de KWANTITATIEVE maten, niet over
+ * het EEG als geheel: brAIn beoordeelt geen epileptiforme activiteit, geen
+ * focale afwijkingen en geen asymmetrie. "Normaal EEG" is daarom een
+ * uitspraak die dit programma niet kan doen en ook niet doet.
+ */
+const nl = (x, d) => x.toFixed(d).replace('.', ',');
+// spraak: een los minteken wordt niet betrouwbaar uitgesproken
+const nlz = z => (z < 0 ? 'min ' : 'plus ') + Math.abs(z).toFixed(1).replace('.', ',');
+
+function describeZ(z, dir){
+  const a = Math.abs(z), zij = z < 0 ? 'onder' : 'boven';
+  const gunstig = dir && z*dir < 0;      // afwijking in de gunstige richting
+  if (a < 1) return 'binnen de spreiding van de referentiegroep';
+  const sterkte = a < 1.5 ? 'licht' : a < 2 ? 'duidelijk' : a < 3 ? 'sterk' : 'zeer sterk';
+  return sterkte + ' ' + zij + ' het gemiddelde' +
+    (gunstig && a >= 2 ? ', wat op zichzelf geen bevinding is' : '');
+}
+
+function buildVerdict(zrows, grp, age, sex){
+  const box = el('verdictBox'), out = el('verdictText');
+  if (!zrows.length){ box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+
+  const zPdr = zrows.find(r => r.label === 'PDR-frequentie');
+  const zTh  = zrows.find(r => r.label === 'relatieve thetapower');
+  const res  = S.pdr && S.pdr.res;
+  // het niveau volgt de ongunstige richting: een PDR van 11 Hz is geen
+  // bevinding, een van 7 Hz wel
+  const bad = zrows.map(r => r.dir ? r.z*r.dir : Math.abs(r.z));
+  const zMax = Math.max(...bad);
+
+  const level = zMax >= 2 ? 2 : zMax >= 1 ? 1 : 0;
+  const levelTxt = ['binnen de referentiespreiding', 'grensgebied', 'afwijkend'][level];
+  const levelCol = ['#47C7C1', '#E8A33D', '#E0705E'][level];
+
+  const zin = [];
+  zin.push(`Kwantitatieve samenvatting van kanaal ${S.chL ? S.chL.label.replace(/^EEG\s*/i, '') : 'onbekend'}` +
+           `, ${age.toFixed(0)} jaar${sex === 'F' ? ', vrouw' : sex === 'M' ? ', man' : ''}.`);
+
+  if (zPdr){
+    zin.push(`Het posterieur dominante ritme ligt op ${nl(zPdr.v, 1)} hertz. ` +
+      `Dat is ${describeZ(zPdr.z, zPdr.dir)}, met een zetscore van ${nlz(zPdr.z)}.`);
+  }
+  if (res && res.pct != null && res.pct < 60){
+    zin.push(`Het ritme is in ${res.pct.toFixed(0)} procent van de bruikbare epochs herkenbaar aanwezig, wat weinig is.`);
+  }
+  if (res && res.react && !res.react.insufficient){
+    const a = res.react.atten;
+    zin.push(a >= 50 ? `De reactiviteit op oogopenen is behouden, met ${a.toFixed(0)} procent attenuatie.`
+           : a >= 25 ? `De reactiviteit op oogopenen is beperkt, met ${a.toFixed(0)} procent attenuatie.`
+                     : `De reactiviteit op oogopenen is afwezig of minimaal, met ${a.toFixed(0)} procent attenuatie.`);
+  }
+  if (zTh){
+    zin.push(`De relatieve thetapower bedraagt ${nl(zTh.v, 1)} procent, ${describeZ(zTh.z, zTh.dir)}, ` +
+      `met een zetscore van ${nlz(zTh.z)}.`);
+  }
+
+  const richting = (zPdr && zPdr.z <= -1) && (zTh && zTh.z >= 1)
+    ? ' Het patroon van een tragere achtergrond met meer thetapower past bij diffuse vertraging.'
+    : '';
+  zin.push(level === 0
+    ? `Samengevat vallen deze maten ${levelTxt} van ${grp.toLowerCase()} op deze leeftijd.`
+    : `Samengevat liggen deze maten in het ${level === 1 ? levelTxt : 'afwijkende gebied'} ten opzichte van ${grp.toLowerCase()} op deze leeftijd.${richting}`);
+
+  const A = res && res.asym;
+  if (A && A.dF != null && (Math.abs(A.dF) >= 1 || (A.idx != null && Math.abs(A.idx) >= 40))){
+    zin.push(`Tussen ${A.lName} en ${A.rName} bestaat een verschil van ${nl(Math.abs(A.dF), 1)} hertz` +
+      (A.idx != null ? ` en ${Math.abs(A.idx).toFixed(0)} procent in amplitude` : '') +
+      `. Beoordeel die asymmetrie visueel.`);
+  }
+  const D = S.drowsy;
+  if (D && D.pct >= 5){
+    zin.splice(1, 0, `Bij de beoordeling is ${D.pct.toFixed(0)} procent van de epochs uitgesloten wegens doezelen.`);
+  }
+  const spoken = zin.join(' ');
+  S.verdict = spoken;
+
+  out.innerHTML =
+    `<span class="lvl" style="background:${levelCol}">${levelTxt}</span><br>` +
+    spoken.replace(/zetscore/g, 'z-score') +
+    '<span class="caveat">Dit betreft uitsluitend de hier berekende kwantitatieve maten, afgezet tegen ' +
+    `${grp} uit de Alzheimercentrum-database — een klinische verwijspopulatie, geen gezonde normgroep. ` +
+    'Epileptiforme activiteit, focale afwijkingen, asymmetrie, slaapstadia en artefactbeoordeling ' +
+    'zitten hier niet in. Een uitspraak over het EEG als geheel volgt uit visuele beoordeling.</span>';
+
+  if (el('autoSpeak').checked) speakVerdict();
+}
+
+function fillVoices(){
+  const sel = el('voiceSel');
+  const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  if (!voices.length) return;
+  const nlFirst = [...voices].sort((a, b) =>
+    (b.lang.startsWith('nl') - a.lang.startsWith('nl')) || a.name.localeCompare(b.name));
+  const cur = sel.value;
+  sel.innerHTML = nlFirst.map(v =>
+    `<option value="${v.name}">${v.name} (${v.lang})</option>`).join('');
+  if (cur && nlFirst.some(v => v.name === cur)) sel.value = cur;
+  else if (nlFirst.length && nlFirst[0].lang.startsWith('nl')) sel.value = nlFirst[0].name;
+}
+
+function speakVerdict(){
+  if (!window.speechSynthesis || !S.verdict) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(S.verdict);
+  const v = speechSynthesis.getVoices().find(x => x.name === el('voiceSel').value);
+  if (v){ u.voice = v; u.lang = v.lang; } else { u.lang = 'nl-NL'; }
+  u.rate = 1.0; u.pitch = 1.0;
+  speechSynthesis.speak(u);
 }
 
 /* ---------- reset en automatische start ---------- */
 function resetAnalyses(){
-  S.pdr = null; S.bands = null; S.conn = null;
-  ['pdrResult','bandResult'].forEach(id => el(id).classList.add('hidden'));
+  S.pdr = null; S.bands = null; S.conn = null; S.matrix = null; S.drowsy = null;
+  ['pdrResult','bandResult','matrixResult'].forEach(id => el(id).classList.add('hidden'));
+  ['connHeadRow','matrixNote'].forEach(id => el(id).innerHTML = '');
   el('bandCsv').disabled = true;
   el('pdrHint').textContent = 'achtergrondritme detecteren';
   el('bandHint').textContent = 'relatief vermogen per kanaal';
   el('connVal').textContent = 'twee kanalen nodig';
   el('bandTable').innerHTML = '';
-  el('headplots').innerHTML = '';
   el('pdrSummary').innerHTML = '';
   const w = document.getElementById('pdrWarn'); if (w) w.innerHTML = '';
   el('bandWarn').style.display = 'none';
+  el('normResult').innerHTML = '';
+  el('normPlot').innerHTML = '';
+  el('verdictBox').classList.add('hidden');
+  S.verdict = null;
+  if (window.speechSynthesis) speechSynthesis.cancel();   // referentietabel blijft geladen, uitkomst niet
   // instellingen blijven staan; alleen de segmentkeuzes hangen aan dit bestand
-  ['pdrSeg','pdrSegB','bandSeg'].forEach(id => el(id).value = '');
+  ['pdrSeg','pdrSegB','bandSeg','matSeg'].forEach(id => el(id).value = '');
 }
 
 const EC_PAT = /ogen\s*(dicht|toe|gesloten)|eyes?\s*closed|augen\s*zu|\bEC\b|\bOD\b/i;
@@ -1629,22 +2508,19 @@ function findLabel(pat){
 }
 
 async function autoAnalyse(){
-  const o2 = visibleChannels().find(c => {
-    const e = electrodeOf(c.label);
-    return e && e.name === 'O2';
-  });
+  const chans = pdrChannels();
   const ec = findLabel(EC_PAT), eo = findLabel(EO_PAT);
 
   const missing = [];
-  if (!o2) missing.push('geen O2-kanaal');
+  if (!chans.length) missing.push('geen posterieur kanaal');
   if (!ec) missing.push('geen ogen-dicht annotatie');
-  if (!o2 || !ec){
+  if (!chans.length || !ec){
     el('pdrHint').textContent = `automatisch overgeslagen: ${missing.join(' en ')}`;
     return;
   }
 
-  S.chL = o2; S.chR = null;
-  paintSelection(); updateStartRange(); render();
+  S.chL = chans[chans.length-1];
+  paintSelection(); render();
 
   el('pdrSeg').value = ec;
   if (eo) el('pdrSegB').value = eo;
@@ -1655,6 +2531,27 @@ async function autoAnalyse(){
   setSection(document.querySelector('.gate-head[data-targets^="pdrBody"]'), true);
   await runPdr();
   if (!eo) el('pdrHint').textContent += ' · geen ogen-open annotatie voor reactiviteit';
+
+  // relatieve power, op dezelfde ogen-dicht segmenten
+  el('bandSeg').value = ec;
+  el('matSeg').value = ec;
+  if (!el('bandOn').checked){
+    el('bandOn').checked = true;
+    el('bandBody').classList.remove('off');
+  }
+  setSection(document.querySelector('.gate-head[data-targets^="bandBody"]'), true);
+  await runBands();
+
+  // connectiviteit blijft handmatig: die kost seconden en is niet altijd nodig
+  el('matSeg').value = ec;
+
+  // normatieve vergelijking meteen meenemen
+  if (!el('normOn').checked){
+    el('normOn').checked = true;
+    el('normBody').classList.remove('off');
+  }
+  setSection(document.querySelector('.gate-head[data-targets^="normBody"]'), true);
+  showNorms();
 }
 
 /* ---------- bandverdeling: tabel ---------- */
@@ -1691,6 +2588,13 @@ function showBands(rows, opt){
       `<td class="${rej > 25 ? 'rej' : 'dim'}">${rej.toFixed(0)}%</td></tr>`;
   } else {
     html += `<tr><td colspan="${BAND_DEFS.length+4}" class="dim">geen bruikbare epochs</td></tr>`;
+  }
+  // topografie als eigen rij in dezelfde tabel: dan lijnt elke kop per
+  // constructie uit met de kolom van zijn eigen band
+  if (ok.length){
+    html += '<tr class="headrow"><td class="dim" style="vertical-align:bottom">topografie</td>' +
+      BAND_DEFS.map((_, bi) => `<td style="padding:8px 3px"><canvas class="hp" data-band="${bi}"></canvas></td>`).join('') +
+      '<td colspan="3"></td></tr>';
   }
   html += '</tbody>';
   el('bandTable').innerHTML = html;
@@ -1758,7 +2662,8 @@ function drawPdrStrip(res, totalSec){
   for (const e of res.epochs){
     const x = PAD_L + (e.t/totalSec)*plotW;
     const wpx = Math.max(1, plotW/res.epochs.length*1.05);
-    g.fillStyle = e.rejected ? 'rgba(224,112,94,0.45)'
+    g.fillStyle = e.drowsy ? 'rgba(71,199,193,0.55)'
+                : e.rejected ? 'rgba(224,112,94,0.45)'
                 : e.present ? '#E8A33D'
                 : 'rgba(230,236,234,0.10)';
     // niet-geanalyseerde tijd blijft leeg, dus segmentgaten zijn zichtbaar
@@ -1770,10 +2675,11 @@ function drawPdrStrip(res, totalSec){
     const x = PAD_L + plotW*i/6;
     g.fillText(fmtTime(totalSec*i/6), x, barH+3);
   }
-  drawMarkers(g, plotW, barH, 0, totalSec);
 }
 
-function showPdr(res, ch, opt){
+function showPdr(res, chans, opt){
+  const ch = Array.isArray(chans) ? chans[0] : chans;
+  const chList = Array.isArray(chans) ? chans : [chans];
   const totalSec = ch.nSamples/ch.sfreq;
   el('pdrResult').classList.remove('hidden');
   const f = res.medianF;
@@ -1804,6 +2710,22 @@ function showPdr(res, ch, opt){
     </div>`;
   }
 
+  let asymCell = '';
+  if (res.asym && res.asym.dF != null){
+    const dF = Math.abs(res.asym.dF);
+    const idx = res.asym.idx;
+    const col = dF >= 1 || (idx != null && Math.abs(idx) >= 40) ? 'var(--alert)'
+              : dF >= 0.5 || (idx != null && Math.abs(idx) >= 25) ? 'var(--amber)' : 'var(--ink)';
+    asymCell = `
+    <div class="pdr-cell">
+      <div class="k">${res.asym.lName} vs ${res.asym.rName}</div>
+      <div class="v" style="color:${col}">${res.asym.fL.toFixed(1)}<small> / ${res.asym.fR.toFixed(1)} Hz</small></div>
+      <div class="note">\u0394 ${dF.toFixed(2)} Hz` +
+        (idx != null ? ` \u00b7 amplitude ${idx >= 0 ? '+' : ''}${idx.toFixed(0)}%` : '') +
+      `</div>
+    </div>`;
+  }
+
   el('pdrSummary').innerHTML = `
     <div class="pdr-cell hero">
       <div class="k">PDR aanwezig</div>
@@ -1824,23 +2746,45 @@ function showPdr(res, ch, opt){
       <div class="k">Afgewezen</div>
       <div class="v">${rejPct.toFixed(1)}<small>%</small></div>
       <div class="note">${res.nRejected} van ${res.nTotal} epochs</div>
-    </div>${reactCell}`;
+    </div>${asymCell}${reactCell}`;
 
   const segTxt = (opt.segLabel
     ? `"${opt.segLabel}" · ${opt.segments ? opt.segments.length : 0} segmenten`
     : 'hele opname')
     + (opt.segLabelB ? ` vs "${opt.segLabelB}"` : '');
+  const chTxt = chList.map(c => (electrodeOf(c.label)||{name:c.label}).name).join(' + ');
   el('pdrSpan').textContent =
-    `${ch.label} · ${opt.loSearch}–${opt.hiSearch} Hz · epoch ${opt.epochSec}s · ${segTxt}`;
+    `${chTxt} · ${opt.loSearch}–${opt.hiSearch} Hz · epoch ${opt.epochSec}s · ${segTxt}`;
   drawPdrStrip(res, totalSec);
 
   const warns = [];
+  const D = S.drowsy;
+  if (D && D.pct > 0){
+    const val = [];
+    val.push(`Doezel uitgesloten: ${D.pct.toFixed(1)}% van de epochs (${D.nSem} via oogbewegingen${D.hasSem ? ' op ' + D.chans.sem : ', niet beschikbaar'}, ${D.nAlphaTheta} via alfa-uitval met centrale theta).`);
+    val.push(`Verdeling: ${D.firstThird.toFixed(0)}% in het eerste derde deel tegen ${D.lastThird.toFixed(0)}% in het laatste` +
+      (D.nearStim != null ? `, ${D.nearStim.toFixed(0)}% in de 30 s vóór een akoestische prikkel` : '') +
+      '. Dat is een controle op de detector, geen aanname erin: doezel hoort naar het eind toe te nemen en vlak vóór een wekprikkel hoger te liggen.');
+    warns.push(`<span style="color:var(--teal-dim)">${val.join('<br>')}</span>`);
+  }
   if (R && R.perTrans && R.perTrans.length > 1){
     const vals = R.perTrans.map(t => t.atten.toFixed(0) + '%').join(', ');
     warns.push(`<span style="color:var(--ink-dim)">Per overgang: ${vals} — spreiding zegt iets over de betrouwbaarheid.</span>`);
   }
-  if (!POSTERIOR.test(ch.label))
-    warns.push(`"${ch.label}" lijkt geen posterieur kanaal — de PDR is per definitie occipitaal/pariëtaal.`);
+  if (!chList.some(c => POSTERIOR.test(c.label)))
+    warns.push(`${chTxt} lijkt geen posterieur kanaal — de PDR is per definitie occipitaal/pariëtaal.`);
+  if (chList.length === 1)
+    warns.push('Slechts één posterieur kanaal beschikbaar; asymmetrie is niet te beoordelen en de waarde is niet het bilaterale gemiddelde waarop de referentie berust.');
+  if (res.per && res.per.length > 1){
+    const perTxt = res.per.map(p =>
+      `${(electrodeOf(p.ch.label)||{name:p.ch.label}).name}: ${p.res.pct.toFixed(0)}% aanwezig` +
+      (p.res.medianF != null ? `, ${p.res.medianF.toFixed(1)} Hz` : '')).join(' \u00b7 ');
+    warns.push(`<span style="color:var(--ink-faint)">Per kanaal: ${perTxt}. De hoofdgetallen zijn het gemiddelde, zoals de referentiedatabase het bij bilaterale vermelding ook noteert.</span>`);
+  }
+  if (res.asym && res.asym.dF != null && Math.abs(res.asym.dF) >= 1)
+    warns.push(`Frequentieverschil tussen ${res.asym.lName} en ${res.asym.rName} van ${Math.abs(res.asym.dF).toFixed(1)} Hz — controleer dit visueel voordat u het als bevinding rapporteert.`);
+  if (res.asym && res.asym.idx != null && Math.abs(res.asym.idx) >= 40)
+    warns.push(`Amplitudeverschil van ${Math.abs(res.asym.idx).toFixed(0)}% tussen beide zijden. Let op: een losse of hoogohmige elektrode geeft hetzelfde beeld.`);
   if (rejPct > 25)
     warns.push(`${rejPct.toFixed(0)}% van de epochs afgewezen; controleer de artefactgrens.`);
   if (f && (f < opt.loSearch+0.6 || f > opt.hiSearch-0.6))
@@ -1879,67 +2823,14 @@ function render(){
   if (!S.edf || !S.chL) return;
   const status = el('status');
   status.classList.remove('err');
-  status.textContent = 'Bezig met filteren…';
-
-  setTimeout(() => {
-    try {
-      const sfreq = S.chL.sfreq;
-      const winLen = parseFloat(el('winLen').value);
-      const start = parseFloat(el('start').value);
-      const nWin = Math.min(Math.round(winLen*sfreq), S.chL.nSamples - Math.round(start*sfreq));
-      if (nWin < sfreq*2) throw new Error('Venster valt buiten de opname.');
-
-      const lo = Math.max(0.1, parseFloat(el('lo').value) || 0.5);
-      const hi = Math.max(lo+2, parseFloat(el('hi').value) || 45);
-      const notch = parseFloat(el('notch').value);
-      const tilt = parseFloat(el('tilt').value);
-
-      const from = Math.round(start*sfreq);
-      const rawL = S.edf.read(S.chL, from, nWin);
-      const L = processSignal(rawL, sfreq, lo, hi, notch, tilt);
-      let R = null, rawR = null;
-      if (S.chR && S.chR.sfreq === sfreq){
-        rawR = S.edf.read(S.chR, from, nWin);
-        R = processSignal(rawR, sfreq, lo, hi, notch, tilt);
-      }
-
-      // ---- fasegebaseerde connectiviteit ----
-      S.conn = null;
-      const wantConn = el('connOn').checked && R;
-      if (wantConn){
-        const [cLo, cHi] = el('connBand').value.split(',').map(Number);
-        const hiC = Math.min(cHi, sfreq/2*0.9);
-        const a1 = analytic(processSignal(rawL, sfreq, cLo, hiC, notch, 0));
-        const a2 = analytic(processSignal(rawR, sfreq, cLo, hiC, notch, 0));
-        S.conn = phaseSync(a1, a2, sfreq, el('metric').value,
-                           parseFloat(el('connWin').value));
-        const m = el('metric').value.toUpperCase().replace('WPLI','wPLI');
-        el('connVal').textContent =
-          `${m} ${S.conn.mean.toFixed(3)} gemiddeld · ${cLo}–${cHi} Hz`;
-        el('connLabel').textContent = `${m} · ${S.chL.label}↔${S.chR.label}`;
-        document.querySelector('#connDir').textContent =
-          el('metric').value === 'plv' ? 'PLV kent geen richting' : 'links loopt voor ▲';
-      } else {
-        el('connVal').textContent = R ? 'uit' : 'twee kanalen nodig';
-        el('connLabel').textContent = 'fasekoppeling';
-        document.querySelector('#connDir').textContent = 'links loopt voor ▲';
-      }
-
-      drawSpectrogram(L, sfreq, Math.min(hi, sfreq/2));
-      drawWave(L, sfreq);
-      drawConn();
-      S.sfreq = sfreq;
-
-      el('mainSum').textContent =
-        `tilt +${tilt} dB/oct · ${lo}–${hi} Hz · venster ${fmtTime(winLen)}`;
-      status.textContent =
-        `${S.chL.label}${R?' + '+S.chR.label:''} · ${nWin} samples @ ${sfreq.toFixed(0)} Hz · ` +
-        `${lo}–${hi} Hz · venster ${(nWin/sfreq).toFixed(0)} s vanaf ${fmtTime(start)}`;
-    } catch(e){
-      status.classList.add('err');
-      status.textContent = 'Fout: ' + e.message;
-    }
-  }, 10);
+  status.textContent = 'Spectrogram berekenen\u2026';
+  drawSpectrogram().then(() => {
+    const lo = parseFloat(el('lo').value), hi = parseFloat(el('hi').value);
+    const tilt = parseFloat(el('tilt').value);
+    el('mainSum').textContent = `tilt +${tilt} dB/oct \u00b7 ${lo}\u2013${hi} Hz`;
+    status.textContent = `${S.chL.label} \u00b7 ${S.chL.sfreq.toFixed(0)} Hz \u00b7 ` +
+      `${fmtTime(S.chL.nSamples/S.chL.sfreq)} \u00b7 ${lo}\u2013${hi} Hz`;
+  }).catch(e => { status.classList.add('err'); status.textContent = 'Fout: ' + e.message; });
 }
 
 /* ---------------- kanaallijst ---------------- */
@@ -1959,19 +2850,9 @@ function buildChannelList(){
     row.tabIndex = 0;
     row.innerHTML = `<span class="chan-name">${ch.label}</span>
       <span class="chan-rate">${ch.sfreq.toFixed(0)}</span>`;
-    const pick = (e) => {
-      if (e.shiftKey && S.chL && ch !== S.chL){
-        S.chR = (S.chR === ch) ? null : ch;
-      } else {
-        S.chL = ch;
-        if (S.chR === ch) S.chR = null;
-      }
-      paintSelection();
-      updateStartRange();
-      render();
-    };
+    const pick = () => { S.chL = ch; paintSelection(); render(); };
     row.addEventListener('click', pick);
-    row.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(e); } });
+    row.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } });
     row._ch = ch;
     list.appendChild(row);
   });
@@ -1995,27 +2876,14 @@ function buildChannelList(){
 function paintSelection(){
   [...el('chanList').children].forEach(row => {
     row.classList.remove('sel-l','sel-r');
-    [...row.querySelectorAll('.badge')].forEach(b=>b.remove());
+    [...row.querySelectorAll('.badge')].forEach(b => b.remove());
     if (row._ch === S.chL){
       row.classList.add('sel-l');
-      const b = document.createElement('span'); b.className='badge l'; b.textContent='L'; row.appendChild(b);
-    } else if (row._ch === S.chR){
-      row.classList.add('sel-r');
-      const b = document.createElement('span'); b.className='badge r'; b.textContent='R'; row.appendChild(b);
+      const b = document.createElement('span');
+      b.className = 'badge l'; b.textContent = '\u25b8';
+      row.appendChild(b);
     }
   });
-}
-function updateStartRange(){
-  if (!S.chL) return;
-  const total = S.chL.nSamples/S.chL.sfreq;
-  const win = parseFloat(el('winLen').value);
-  const max = Math.max(0, Math.floor(total - Math.min(win, total)));
-  const s = el('start');
-  s.max = max;
-  s.step = Math.max(1, Math.round(win/20));
-  if (parseFloat(s.value) > max) s.value = max;
-  el('startVal').textContent = fmtTime(parseFloat(s.value));
-  el('startSub').textContent = `opname duurt ${fmtTime(total)}`;
 }
 
 /* ---------------- demo-signaal ---------------- */
@@ -2090,15 +2958,23 @@ async function loadFile(file){
     S.edf = edf; S.demo = false;
     S.showAllChannels = false;
     S.chL = edf.channels.find(c => !UNSPEC.test(c.label)) || edf.channels[0];
-    S.chR = null;
-    el('fileMeta').innerHTML =
+        el('fileMeta').innerHTML =
       `<b>${file.name}</b><br>${edf.isBDF?'BDF':'EDF'} · ${edf.channels.filter(c=>!UNSPEC.test(c.label)).length} kanalen · ${fmtTime(edf.duration)}` +
       (edf.annotations.length ? ` · ${edf.annotations.length} annotaties` : '') +
       (edf.startTime ? ` · start ${edf.startTime.replace(/\./g,':')}` : '');
     resetAnalyses();
+    const sx = patientSexFrom(edf);
+    if (sx) el('normSex').value = sx;
+    const age = patientAgeFrom(edf);
+    if (age != null){
+      el('normAge').value = age.toFixed(0);
+      el('normAgeSrc').textContent = `${age.toFixed(1)} jaar uit de EDF-header`;
+    } else {
+      el('normAgeSrc').textContent = 'niet in de header gevonden — zelf invullen';
+    }
     buildChannelList();
     buildAnnotations();
-    updateStartRange();
+   
     render();
     autoAnalyse();
   } catch(e){
@@ -2113,9 +2989,8 @@ el('fileInput').onchange = e => { if (e.target.files[0]) loadFile(e.target.files
 
 el('demoBtn').onclick = () => {
   S.edf = makeDemo(); S.edf.annotations = []; S.demo = true;
-  S.chL = S.edf.channels[0]; S.chR = null;
-  el('fileMeta').innerHTML = '<b>demosignaal</b><br>1/f-achtergrond · alfablokken · ritmische opbouw 100–125 s · spierburst 45–48 s';
-  resetAnalyses(); buildChannelList(); buildAnnotations(); updateStartRange(); render();
+  S.chL = S.edf.channels[0];   el('fileMeta').innerHTML = '<b>demosignaal</b><br>1/f-achtergrond · alfablokken · ritmische opbouw 100–125 s · spierburst 45–48 s';
+  resetAnalyses(); buildChannelList(); buildAnnotations(); render();
 };
 
 const drop = el('drop');
@@ -2131,17 +3006,9 @@ el('tilt').oninput = e => {
   el('tiltVal').textContent = `+${parseFloat(e.target.value).toFixed(1)} dB/oct`;
   scheduleRender();
 };
-el('start').oninput = e => { el('startVal').textContent = fmtTime(parseFloat(e.target.value)); scheduleRender(); };
-el('winLen').onchange = () => { updateStartRange(); render(); };
 el('connOn').onchange = e => {
   el('connBody').classList.toggle('off', !e.target.checked);
   render();
-};
-el('metric').onchange = render;
-el('connBand').onchange = render;
-el('connWin').oninput = e => {
-  el('connWinVal').textContent = parseFloat(e.target.value).toFixed(1) + ' s';
-  scheduleRender();
 };
 
 el('notch').onchange = scheduleRender;
@@ -2158,10 +3025,109 @@ el('rhy').oninput    = e => el('rhyVal').textContent   = parseFloat(e.target.val
 el('epoch').oninput  = e => el('epochVal').textContent = e.target.value + ' s';
 el('art').oninput    = e => el('artVal').textContent   = e.target.value + '×';
 
+async function runDrowsy(){
+  if (!el('drowsyOn').checked){ S.drowsy = null; el('drowsyNote').textContent = 'uit'; return null; }
+  const d = await detectDrowsy(parseFloat(el('epoch').value), parseFloat(el('notch').value));
+  S.drowsy = d;
+  if (!d){ el('drowsyNote').textContent = 'geen posterieur kanaal gevonden'; return null; }
+  if (!d.usable){
+    el('drowsyNote').textContent =
+      'niet te bepalen: F7/F8 én centrale kanalen ontbreken';
+    S.drowsy = null;
+    return null;
+  }
+  const parts = [`${d.pct.toFixed(1)}% doezel (${d.nD}/${d.n} epochs)`];
+  if (d.hasSem) parts.push(`${d.nSem} via oogbewegingen op ${d.chans.sem}`);
+  parts.push(`${d.nAlphaTheta} via alfa-uitval + theta`);
+  el('drowsyNote').textContent = parts.join(' · ');
+  return d;
+}
+
+
+/* ---------- PDR over beide hemisferen ----------
+ * De referentiedatabase noteert bij bilaterale vermelding het gemiddelde,
+ * dus het gemiddelde van O1 en O2 is de juiste tegenhanger voor de z-score.
+ * Het verschil tussen beide is geen ruis maar een eigen bevinding: een
+ * frequentieverschil hoort klein te zijn, en een amplitudeverschil is
+ * pas afwijkend als het fors is.
+ */
+function pdrChannels(){
+  const pick = names => names.map(n =>
+    visibleChannels().find(c => { const e = electrodeOf(c.label); return e && e.name === n; }))
+    .filter(Boolean);
+  let ch = pick(['O1','O2']);
+  if (!ch.length) ch = pick(['P3','P4']);
+  if (!ch.length) ch = pick(['PZ','OZ']);
+  if (!ch.length && S.chL) ch = [S.chL];
+  return ch;
+}
+
+function medianAlphaPower(res, refF, half){
+  const acc = res.epochs.filter(e => e.a && !e.rejected && e.bins);
+  if (!acc.length) return null;
+  const v = acc.map(e => bandPower(e.bins, res.binLo, res.binW, refF-half, refF+half))
+               .sort((a,b) => a-b);
+  return v[v.length>>1];
+}
+
+function combinePdr(per){
+  const ok = per.filter(p => p.res.medianF != null);
+  const mean = f => {
+    const v = ok.map(f).filter(x => x != null && isFinite(x));
+    return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null;
+  };
+  const c = {
+    epochs: per[0].res.epochs,
+    nTotal: Math.round(mean(p => p.res.nTotal) || 0),
+    nAccepted: Math.round(mean(p => p.res.nAccepted) || 0),
+    nRejected: Math.round(mean(p => p.res.nRejected) || 0),
+    pct: mean(p => p.res.pct) || 0,
+    medianF: mean(p => p.res.medianF),
+    medianProm: mean(p => p.res.medianProm),
+    iqrF: ok.length ? ok[0].res.iqrF : null,
+    binLo: per[0].res.binLo, binW: per[0].res.binW
+  };
+  const rr = per.map(p => p.res.react).filter(r => r && !r.insufficient);
+  if (rr.length){
+    c.react = {
+      atten: rr.reduce((a,b)=>a+b.atten,0)/rr.length,
+      db: rr.reduce((a,b)=>a+b.db,0)/rr.length,
+      refF: rr[0].refF, half: rr[0].half,
+      pctA: rr.reduce((a,b)=>a+b.pctA,0)/rr.length,
+      pctB: rr.reduce((a,b)=>a+b.pctB,0)/rr.length,
+      nA: rr[0].nA, nB: rr[0].nB,
+      perTrans: rr[0].perTrans,
+      verdict: '', insufficient: false
+    };
+    const a = c.react.atten;
+    c.react.verdict = a >= 50 ? 'duidelijk reactief' : a >= 25 ? 'beperkt reactief' : 'niet reactief';
+  }
+
+  // asymmetrie, alleen zinvol bij een links-rechtspaar
+  if (ok.length === 2 && c.medianF != null){
+    const nm = ok.map(p => (electrodeOf(p.ch.label) || {name: p.ch.label}).name);
+    const leftIdx = nm.findIndex(n => /[13579]$/.test(n));
+    const L = leftIdx >= 0 ? ok[leftIdx] : ok[0];
+    const R = leftIdx >= 0 ? ok[1-leftIdx] : ok[1];
+    const pL = medianAlphaPower(L.res, c.medianF, 2);
+    const pR = medianAlphaPower(R.res, c.medianF, 2);
+    c.asym = {
+      lName: (electrodeOf(L.ch.label)||{}).name || L.ch.label,
+      rName: (electrodeOf(R.ch.label)||{}).name || R.ch.label,
+      fL: L.res.medianF, fR: R.res.medianF,
+      dF: (L.res.medianF != null && R.res.medianF != null) ? L.res.medianF - R.res.medianF : null,
+      idx: (pL != null && pR != null && pL + pR > 0) ? (pL - pR)/(pL + pR)*100 : null
+    };
+  }
+  return c;
+}
+
 async function runPdr(){
   if (!S.chL) return;
   const btn = el('pdrRun');
   btn.disabled = true;
+  btn.textContent = 'Doezel…';
+  await runDrowsy();
   const opt = {
     loSearch: Math.max(2, parseFloat(el('pdrLo').value) || 6),
     hiSearch: Math.max(4, parseFloat(el('pdrHi').value) || 14),
@@ -2174,14 +3140,24 @@ async function runPdr(){
     segments: segmentsFor(el('pdrSeg').value),
     segLabel: el('pdrSeg').value,
     segmentsB: segmentsFor(el('pdrSegB').value),
-    segLabelB: el('pdrSegB').value
+    segLabelB: el('pdrSegB').value,
+    exclude: S.drowsy ? S.drowsy.intervals : null
   };
   try {
-    const res = await analysePDR(S.chL, opt, p => {
-      btn.textContent = `Bezig ${(p*100).toFixed(0)}%`;
-    });
-    showPdr(res, S.chL, opt);
-    el('pdrHint').textContent = `${res.pct.toFixed(1)}% · ${S.chL.label}` +
+    const chans = pdrChannels();
+    if (!chans.length) throw new Error('geen posterieur kanaal gevonden');
+    const per = [];
+    for (let i=0;i<chans.length;i++){
+      const r = await analysePDR(chans[i], opt, p => {
+        btn.textContent = `Bezig ${(((i + p)/chans.length)*100).toFixed(0)}%`;
+      });
+      per.push({ch: chans[i], res: r});
+    }
+    const res = combinePdr(per);
+    res.per = per;
+    showPdr(res, chans, opt);
+    const namen = chans.map(c => (electrodeOf(c.label)||{name:c.label}).name).join('+');
+    el('pdrHint').textContent = `${res.pct.toFixed(1)}% · ${namen}` +
       (res.react && !res.react.insufficient
         ? ` · reactiviteit ${res.react.atten.toFixed(0)}%` : '');
   } catch(err){
@@ -2193,6 +3169,25 @@ async function runPdr(){
 }
 el('pdrRun').onclick = runPdr;
 
+el('drowsyOn').onchange = () => { if (S.chL) runPdr(); };
+el('calibBtn').onclick = async () => {
+  const btn = el('calibBtn');
+  btn.disabled = true; btn.textContent = '…';
+  const r = await calibrateThresholds();
+  if (r){
+    el('rhy').value = r.rhy.toFixed(2);
+    el('rhyVal').textContent = r.rhy.toFixed(2);
+    el('prom').value = Math.max(1, Math.min(12, r.prom)).toFixed(1);
+    el('promVal').textContent = parseFloat(el('prom').value).toFixed(1) + ' dB';
+    el('calibNote').textContent =
+      `ritmiciteit ${r.rhy.toFixed(2)} · prominentie ${r.prom.toFixed(1)} dB · ` +
+      `exponent ${r.exponent.toFixed(2)} · ${(r.fp*100).toFixed(0)}% vals-positief`;
+  } else {
+    el('calibNote').textContent = 'ijken mislukt — kies eerst een kanaal';
+  }
+  btn.textContent = 'IJk'; btn.disabled = false;
+};
+
 /* ---------- bandverdeling ---------- */
 el('bandOn').onchange = e => {
   el('bandBody').classList.toggle('off', !e.target.checked);
@@ -2203,7 +3198,7 @@ el('bandEpoch').oninput = e => el('bandEpochVal').textContent = e.target.value +
 el('bandArt').oninput   = e => el('bandArtVal').textContent   = e.target.value + '×';
 el('bandCsv').onclick   = () => { if (S.bands) bandsToCsv(); };
 
-el('bandRun').onclick = async () => {
+async function runBands(){
   const all = visibleChannels();
   // tabel en topografie moeten over dezelfde kanalen gaan: bij een herkenbare
   // montage zijn dat de echte elektroden, zodat ECG/EMG het gemiddelde niet vervuilt
@@ -2221,7 +3216,8 @@ el('bandRun').onclick = async () => {
     artFactor: parseFloat(el('bandArt').value),
     notch: parseFloat(el('notch').value),
     segments: segmentsFor(el('bandSeg').value),
-    segLabel: el('bandSeg').value
+    segLabel: el('bandSeg').value,
+    exclude: S.drowsy ? S.drowsy.intervals : null
   };
   try {
     const rows = await analyseBands(chans, opt, p => {
@@ -2229,16 +3225,92 @@ el('bandRun').onclick = async () => {
     });
     showBands(rows, opt);
     const ok = rows.filter(r => !r.empty);
-    const meanAlpha = ok.length ? ok.reduce((s,r)=>s+r.pct[2],0)/ok.length : 0;
-    el('bandHint').textContent =
-      `${ok.length} kanalen · alfa ${meanAlpha.toFixed(1)}% gemiddeld`;
+    const la = BAND_DEFS.findIndex(b => b[0] === 'lage alfa');
+    const alpha = ok.length
+      ? ok.reduce((s2, r) => s2 + r.pct[la] + r.pct[la+1], 0)/ok.length : 0;
+    el('bandHint').textContent = `${ok.length} kanalen · alfa ${alpha.toFixed(1)}% gemiddeld`;
   } catch(err){
     el('status').classList.add('err');
     el('status').textContent = 'Relatieve power mislukt: ' + err.message;
   }
   btn.textContent = 'Analyseer alle kanalen';
   btn.disabled = false;
+}
+el('bandRun').onclick = runBands;
+
+el('matRun').onclick = async () => {
+  const all = visibleChannels();
+  const elec = all.filter(c => electrodeOf(c.label));
+  const chans = elec.length >= 3 ? elec : all;
+  if (chans.length < 2) return;
+  const btn = el('matRun');
+  btn.disabled = true;
+  try {
+    const res = await wpliMatrix(chans, {
+      notch: parseFloat(el('notch').value),
+      segments: segmentsFor(el('matSeg').value),
+      segLabel: el('matSeg').value,
+      maxSec: parseFloat(el('matMax').value),
+      exclude: S.drowsy ? S.drowsy.intervals : null
+    }, p => { btn.textContent = `Bezig ${Math.min(99, p*100).toFixed(0)}%`; });
+    showMatrix(res);
+  } catch(err){
+    el('status').classList.add('err');
+    el('status').textContent = 'Matrix mislukt: ' + err.message;
+  }
+  btn.textContent = 'Matrix alle kanalen';
+  btn.disabled = false;
 };
+
+el('edgeKeep').oninput = e => {
+  el('edgeKeepVal').textContent = e.target.value + '%';
+  if (S.matrix) showMatrix(S.matrix);
+};
+el('matMax').oninput = e => el('matMaxVal').textContent = e.target.value + ' s';
+
+/* ---------- normatieve vergelijking ---------- */
+el('normOn').onchange = e => {
+  el('normBody').classList.toggle('off', !e.target.checked);
+};
+ADC_NORMS.groups.forEach(g => {
+  const o = document.createElement('option');
+  o.value = g; o.textContent = g;
+  el('normGroup').appendChild(o);
+});
+el('normGroup').value = 'Subjectieve klachten';
+el('normGroup').onchange = showNorms;
+el('normSrc').onchange = e => {
+  const csv = e.target.value === 'csv';
+  el('csvPickCtl').style.display = csv ? '' : 'none';
+  el('normGroup').parentElement.style.display = csv ? 'none' : '';
+  el('normMap').classList.toggle('hidden', !csv || !S.norms);
+  el('normSrcSub').textContent = csv
+    ? 'eigen tabel met kolomtoewijzing'
+    : `ingebouwd, ${ADC_NORMS.meta.onderzoeken} onderzoeken`;
+  showNorms();
+};
+el('normPick').onclick = () => el('normFile').click();
+el('normFile').onchange = e => { if (e.target.files[0]) loadNorms(e.target.files[0]); };
+el('normAge').oninput = showNorms;
+el('normSex').onchange = showNorms;
+el('normWin').oninput = e => {
+  el('normWinVal').textContent = '\u00b1' + e.target.value + ' jaar';
+  showNorms();
+};
+
+
+/* ---------- gesproken samenvatting ---------- */
+if (window.speechSynthesis){
+  fillVoices();
+  speechSynthesis.onvoiceschanged = fillVoices;
+} else {
+  el('voiceSel').innerHTML = '<option>geen spraak in deze browser</option>';
+  el('speakBtn').disabled = true;
+  el('autoSpeak').checked = false;
+  el('autoSpeak').disabled = true;
+}
+el('speakBtn').onclick = speakVerdict;
+el('stopSpeakBtn').onclick = () => window.speechSynthesis && speechSynthesis.cancel();
 
 /* ---------- in- en uitklappen ---------- */
 function setSection(head, open){
