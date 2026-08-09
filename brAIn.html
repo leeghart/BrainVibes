@@ -1,0 +1,2272 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap');
+
+:root{
+  --ground:#0C1315;
+  --panel:#131C1F;
+  --panel-2:#182327;
+  --rule:#26343A;
+  --rule-soft:#1D282C;
+  --ink:#E6ECEA;
+  --ink-dim:#8DA0A2;
+  --ink-faint:#5C6E71;
+  --amber:#E8A33D;
+  --amber-dim:#9A6E2C;
+  --teal:#47C7C1;
+  --teal-dim:#2E7A78;
+  --alert:#E0705E;
+  --f-display:'IBM Plex Sans Condensed',system-ui,sans-serif;
+  --f-body:'IBM Plex Sans',system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--f-body);
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+
+.wrap{max-width:1240px;margin:0 auto;padding:24px 20px 56px}
+
+/* ---------- masthead ---------- */
+.masthead{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:20px;flex-wrap:wrap;
+  border-bottom:1px solid var(--rule);
+  padding-bottom:14px;margin-bottom:20px;
+}
+.title{
+  font-family:var(--f-display);
+  font-weight:700;font-size:26px;letter-spacing:.06em;
+  text-transform:uppercase;margin:0;
+}
+.title{font-size:30px;letter-spacing:.04em}
+.title .aud{color:var(--amber)}
+.tagline{
+  font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;
+  color:var(--ink-faint);text-transform:uppercase;margin-top:4px;
+}
+.meta{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-dim);text-align:right;letter-spacing:.02em}
+.meta b{color:var(--ink);font-weight:500}
+
+/* ---------- dropzone ---------- */
+.drop{
+  border:1px dashed var(--rule);
+  background:
+    repeating-linear-gradient(90deg,transparent 0 39px,var(--rule-soft) 39px 40px),
+    var(--panel);
+  border-radius:3px;padding:26px 20px;text-align:center;
+  transition:border-color .15s,background-color .15s;
+  margin-bottom:20px;
+}
+.drop.hot{border-color:var(--amber);background-color:#1A2124}
+.drop h2{
+  font-family:var(--f-display);font-weight:600;font-size:15px;
+  letter-spacing:.05em;text-transform:uppercase;margin:0 0 6px;
+}
+.drop p{margin:0 0 14px;color:var(--ink-dim);font-size:13px}
+.drop-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- buttons ---------- */
+button{
+  font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;
+  text-transform:uppercase;font-weight:500;
+  background:var(--panel-2);color:var(--ink);
+  border:1px solid var(--rule);border-radius:2px;
+  padding:8px 14px;cursor:pointer;
+  transition:border-color .12s,color .12s,background-color .12s;
+}
+button:hover:not(:disabled){border-color:var(--ink-faint)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.primary{background:var(--amber);color:#12181A;border-color:var(--amber);font-weight:600}
+button.primary:hover:not(:disabled){background:#F2B355;border-color:#F2B355}
+button.wide{min-width:104px}
+
+/* ---------- layout ---------- */
+.stage{display:grid;grid-template-columns:212px 1fr;gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(max-width:820px){.stage{grid-template-columns:1fr}}
+
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:3px}
+.panel-head{
+  font-family:var(--f-mono);font-size:10.5px;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--ink-faint);
+  padding:10px 12px;border-bottom:1px solid var(--rule-soft);
+  display:flex;justify-content:space-between;align-items:center;
+}
+
+/* ---------- channel list ---------- */
+.chan-list{overflow-y:auto}
+#chanList{max-height:min(56vh,560px)}
+#annList{max-height:min(40vh,420px)}
+.chan{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 12px;cursor:pointer;
+  font-family:var(--f-mono);font-size:12px;
+  border-left:2px solid transparent;
+  transition:background-color .1s;
+}
+.chan:hover{background:var(--panel-2)}
+.chan.sel-l{border-left-color:var(--amber);background:#1B2226}
+.chan.sel-r{border-left-color:var(--teal);background:#162325}
+.chan-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chan-rate{color:var(--ink-faint);font-size:10.5px}
+.badge{
+  font-size:9.5px;font-weight:600;letter-spacing:.08em;
+  padding:1px 5px;border-radius:2px;color:#12181A;
+}
+.badge.l{background:var(--amber)}
+.badge.r{background:var(--teal)}
+.ann{
+  display:flex;gap:9px;align-items:baseline;
+  padding:6px 12px;cursor:pointer;
+  font-family:var(--f-mono);font-size:11.5px;
+  border-left:2px solid transparent;transition:background-color .1s;
+}
+.ann:hover{background:var(--panel-2);border-left-color:var(--teal)}
+.ann .at{color:var(--teal);white-space:nowrap;font-size:10.5px}
+.ann .tx{flex:1;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ann .du{color:var(--ink-faint);font-size:10px}
+.hint{
+  padding:9px 12px;font-size:11px;color:var(--ink-faint);
+  border-top:1px solid var(--rule-soft);line-height:1.45;
+}
+
+/* ---------- canvas area ---------- */
+.scope{padding:12px 12px 8px}
+.canvas-holder{position:relative;width:100%}
+canvas{display:block;width:100%;cursor:crosshair}
+#spec{height:280px}
+#wave{height:64px;margin-top:6px;border-top:1px solid var(--rule-soft);padding-top:6px}
+#conn{height:58px}
+#pdrStrip{height:34px}
+.pdr-summary{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));
+  gap:1px;background:var(--rule-soft);border-top:1px solid var(--rule-soft);
+}
+.pdr-cell{background:var(--panel);padding:12px 14px}
+.pdr-cell .k{
+  font-family:var(--f-mono);font-size:9.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-faint);margin-bottom:3px;
+}
+.pdr-cell .v{font-family:var(--f-display);font-size:23px;font-weight:600;letter-spacing:.01em}
+.pdr-cell .v small{font-size:12px;color:var(--ink-dim);font-weight:500;margin-left:2px}
+.pdr-cell.hero .v{color:var(--amber);font-size:31px}
+.pdr-cell .note{font-family:var(--f-mono);font-size:10px;color:var(--ink-faint);margin-top:3px}
+.heads{
+  display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-start;
+  padding:14px;border-top:1px solid var(--rule-soft);
+}
+.heads canvas{display:block}
+.tablewrap{overflow-x:auto;border-top:1px solid var(--rule-soft)}
+.btab{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:11.5px}
+.btab th{
+  text-align:right;padding:8px 10px;font-weight:500;font-size:9.5px;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint);
+  border-bottom:1px solid var(--rule);white-space:nowrap;
+}
+.btab th:first-child,.btab td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+.btab td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--rule-soft);white-space:nowrap}
+.btab tr:hover td{background:var(--panel-2)}
+.btab tr:hover td:first-child{background:var(--panel-2)}
+.btab .chname{color:var(--ink)}
+.btab tfoot td{border-top:1px solid var(--rule);border-bottom:0;color:var(--teal)}
+.btab .dim{color:var(--ink-faint)}
+.btab .rej{color:var(--alert)}
+.warn{
+  font-family:var(--f-mono);font-size:11px;color:var(--alert);
+  padding:9px 14px;border-top:1px solid var(--rule-soft);line-height:1.5;
+}
+.axis-note{
+  display:flex;justify-content:space-between;
+  font-family:var(--f-mono);font-size:10px;letter-spacing:.07em;
+  text-transform:uppercase;padding:2px 2px 0;
+}
+.axis-note .l{color:var(--amber-dim)}
+.axis-note .r{color:var(--teal-dim)}
+
+/* ---------- controls ---------- */
+.controls{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));
+  gap:14px 20px;padding:14px 14px 16px;
+  border-top:1px solid var(--rule-soft);
+}
+.ctl label{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:var(--f-mono);font-size:10.5px;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--ink-faint);margin-bottom:5px;
+}
+.ctl label .val{color:var(--ink);font-size:12px;letter-spacing:.02em}
+.ctl .sub{font-family:var(--f-mono);font-size:10px;color:var(--ink-faint);margin-top:4px;letter-spacing:.02em}
+
+input[type=range]{width:100%;-webkit-appearance:none;background:transparent;height:16px;cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:2px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:12px;height:12px;border-radius:50%;
+  background:var(--amber);margin-top:-5px;
+}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--amber)}
+
+select,input[type=number]{
+  font-family:var(--f-mono);font-size:12px;
+  background:var(--panel-2);color:var(--ink);
+  border:1px solid var(--rule);border-radius:2px;padding:6px 8px;width:100%;
+}
+select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.pair{display:flex;gap:8px}
+
+/* ---------- sectiekoppen ---------- */
+.gate-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;border-top:1px solid var(--rule);
+  background:var(--panel-2);
+}
+.switch{
+  display:flex;align-items:center;gap:9px;cursor:pointer;
+  font-family:var(--f-mono);font-size:11px;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--ink);
+}
+.switch input{
+  appearance:none;-webkit-appearance:none;margin:0;
+  width:32px;height:16px;border-radius:9px;
+  background:var(--rule);border:1px solid var(--rule);
+  position:relative;cursor:pointer;transition:background-color .15s;
+}
+.switch input::after{
+  content:'';position:absolute;top:1px;left:1px;
+  width:12px;height:12px;border-radius:50%;
+  background:var(--ink-faint);transition:transform .15s,background-color .15s;
+}
+.switch input:checked{background:var(--teal-dim);border-color:var(--teal-dim)}
+.switch input:checked::after{transform:translateX(16px);background:var(--teal)}
+.switch input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.duty{font-family:var(--f-mono);font-size:11px;color:var(--teal);letter-spacing:.03em}
+.gate-body{border-top:0;transition:opacity .15s}
+.gate-body.off{opacity:.3;pointer-events:none}
+
+/* inklapbare secties */
+.gate-head{cursor:pointer;user-select:none}
+.gate-head:hover{background:#1C282C}
+.gate-head:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.gate-head .right{display:flex;align-items:center;gap:10px}
+.chev{
+  color:var(--ink-faint);font-size:10px;line-height:1;
+  transition:transform .16s;display:inline-block;
+}
+.gate-head.open .chev{transform:rotate(180deg)}
+.collapsed{display:none!important}
+.sec-title{
+  font-family:var(--f-mono);font-size:11px;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--ink);
+}
+
+.status{
+  font-family:var(--f-mono);font-size:11px;color:var(--ink-dim);
+  padding:9px 14px;border-top:1px solid var(--rule-soft);letter-spacing:.02em;
+}
+.status.err{color:var(--alert)}
+
+.empty{
+  padding:70px 20px;text-align:center;color:var(--ink-faint);
+  font-family:var(--f-mono);font-size:12px;letter-spacing:.05em;
+}
+
+.footnote{
+  margin-top:22px;padding-top:14px;border-top:1px solid var(--rule-soft);
+  font-size:12px;color:var(--ink-faint);max-width:680px;line-height:1.65;
+}
+.footnote b{color:var(--ink-dim);font-weight:500}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="masthead">
+    <div>
+      <h1 class="title">br<span class="aud">AI</span>n</h1>
+      <div class="tagline">EEG-analyse · alles blijft lokaal in je browser</div>
+    </div>
+    <div class="meta" id="fileMeta">geen opname geladen</div>
+  </div>
+
+  <div class="drop" id="drop">
+    <h2>Sleep een EDF- of BDF-bestand hierheen</h2>
+    <p>Of kies een bestand. Er wordt niets geüpload — alles wordt in dit tabblad verwerkt.</p>
+    <div class="drop-actions">
+      <button class="primary" id="pickBtn">Bestand kiezen</button>
+      <button id="demoBtn">Demosignaal laden</button>
+    </div>
+    <input type="file" id="fileInput" accept=".edf,.bdf,.rec" class="hidden">
+  </div>
+
+  <div class="stage">
+   <div class="col">
+    <div class="panel">
+      <div class="panel-head"><span>Kanalen</span><span id="chanCount"></span></div>
+      <div class="chan-list" id="chanList">
+        <div class="empty" style="padding:40px 16px">—</div>
+      </div>
+      <div class="hint">Klik = links (mono).<br>Shift-klik = rechts erbij, voor stereo.
+        <div id="hiddenNote" style="margin-top:6px"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="annPanel">
+      <div class="panel-head"><span>Annotaties</span><span id="annCount">—</span></div>
+      <div class="chan-list" id="annList">
+        <div class="empty" style="padding:24px 16px">—</div>
+      </div>
+    </div>
+   </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span>Spectrogram</span>
+        <span id="specRange">—</span>
+      </div>
+      <div class="scope">
+        <div class="axis-note">
+          <span class="l">◀ EEG Hz</span>
+          <span class="r">frequentieband ▶</span>
+        </div>
+        <div class="canvas-holder">
+          <canvas id="spec"></canvas>
+        </div>
+        <div class="canvas-holder">
+          <canvas id="wave"></canvas>
+        </div>
+        <div class="axis-note" style="padding-top:8px">
+          <span class="l" id="connDir">links loopt voor ▲</span>
+          <span class="r" id="connLabel">fasekoppeling</span>
+        </div>
+        <div class="canvas-holder">
+          <canvas id="conn"></canvas>
+        </div>
+      </div>
+
+      <div class="gate-head open" data-targets="mainControls" tabindex="0">
+        <span class="sec-title">Bewerking</span>
+        <span class="right"><span class="duty" id="mainSum">—</span><span class="chev">▾</span></span>
+      </div>
+      <div class="controls" id="mainControls">
+        <div class="ctl">
+          <label>Spectrale kanteling <span class="val" id="tiltVal">+6 dB/oct</span></label>
+          <input type="range" id="tilt" min="0" max="12" step="0.5" value="6">
+          <div class="sub">alleen weergave · 6 ≈ 1/f eruit</div>
+        </div>
+        <div class="ctl">
+          <label>Startpunt <span class="val" id="startVal">0 s</span></label>
+          <input type="range" id="start" min="0" max="0" step="1" value="0">
+          <div class="sub" id="startSub">—</div>
+        </div>
+        <div class="ctl">
+          <label>Vensterduur</label>
+          <select id="winLen">
+            <option value="30">30 s</option>
+            <option value="120" selected>2 min</option>
+            <option value="300">5 min</option>
+            <option value="600">10 min</option>
+          </select>
+        </div>
+        <div class="ctl">
+          <label>Filterband (Hz)</label>
+          <div class="pair">
+            <input type="number" id="lo" value="0.5" min="0.1" max="10" step="0.1">
+            <input type="number" id="hi" value="45" min="5" max="200" step="1">
+          </div>
+        </div>
+        <div class="ctl">
+          <label>Netnotch</label>
+          <select id="notch">
+            <option value="50" selected>50 Hz + harmonischen</option>
+            <option value="60">60 Hz + harmonischen</option>
+            <option value="0">uit</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="gate-head" data-targets="pdrBody,pdrResult" tabindex="0">
+        <label class="switch"><input type="checkbox" id="pdrOn"><span>PDR-score</span></label>
+        <span class="right"><span class="duty" id="pdrHint">achtergrondritme detecteren</span><span class="chev">▾</span></span>
+      </div>
+      <div class="controls gate-body off collapsed" id="pdrBody">
+        <div class="ctl">
+          <label>Zoekband (Hz)</label>
+          <div class="pair">
+            <input type="number" id="pdrLo" value="6" min="2" max="10" step="0.5">
+            <input type="number" id="pdrHi" value="14" min="8" max="20" step="0.5">
+          </div>
+          <div class="sub">ruim, zodat vertraging ook telt</div>
+        </div>
+        <div class="ctl">
+          <label>Prominentie <span class="val" id="promVal">4.0 dB</span></label>
+          <input type="range" id="prom" min="1" max="12" step="0.5" value="4">
+          <div class="sub">piek boven de 1/f-achtergrond</div>
+        </div>
+        <div class="ctl">
+          <label>Ritmiciteit <span class="val" id="rhyVal">0.35</span></label>
+          <input type="range" id="rhy" min="0" max="0.9" step="0.05" value="0.35">
+          <div class="sub">autocorrelatie op 1 en 2 cycli</div>
+        </div>
+        <div class="ctl">
+          <label>Epochlengte <span class="val" id="epochVal">4 s</span></label>
+          <input type="range" id="epoch" min="2" max="10" step="1" value="4">
+          <div class="sub">stap = halve epoch</div>
+        </div>
+        <div class="ctl">
+          <label>Artefactgrens <span class="val" id="artVal">6×</span></label>
+          <input type="range" id="art" min="3" max="15" step="0.5" value="6">
+          <div class="sub">t.o.v. mediane amplitude</div>
+        </div>
+        <div class="ctl">
+          <label>Beperk tot</label>
+          <select id="pdrSeg"><option value="">hele opname</option></select>
+          <div class="sub">segmenten uit de annotaties</div>
+        </div>
+        <div class="ctl">
+          <label>Vergelijk met</label>
+          <select id="pdrSegB"><option value="">geen (geen reactiviteit)</option></select>
+          <div class="sub">bijv. ogen open, voor attenuatie</div>
+        </div>
+        <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
+          <button class="primary" id="pdrRun">Analyseer</button>
+        </div>
+      </div>
+      <div id="pdrResult" class="hidden collapsed">
+        <div class="pdr-summary" id="pdrSummary"></div>
+        <div class="scope" style="padding:0 12px 10px">
+          <div class="axis-note">
+            <span class="l">PDR aanwezig</span>
+            <span class="r" id="pdrSpan">—</span>
+          </div>
+          <canvas id="pdrStrip"></canvas>
+        </div>
+      </div>
+
+      <div class="gate-head" data-targets="bandBody,bandResult" tabindex="0">
+        <label class="switch"><input type="checkbox" id="bandOn"><span>Relatieve power</span></label>
+        <span class="right"><span class="duty" id="bandHint">relatief vermogen per kanaal</span><span class="chev">▾</span></span>
+      </div>
+      <div class="controls gate-body off collapsed" id="bandBody">
+        <div class="ctl">
+          <label>Beperk tot</label>
+          <select id="bandSeg"><option value="">hele opname</option></select>
+          <div class="sub">segmenten uit de annotaties</div>
+        </div>
+        <div class="ctl">
+          <label>Bovengrens <span class="val" id="bandTopVal">45 Hz</span></label>
+          <input type="range" id="bandTop" min="20" max="70" step="5" value="45">
+          <div class="sub">30 Hz laat gamma weg (EMG)</div>
+        </div>
+        <div class="ctl">
+          <label>Epochlengte <span class="val" id="bandEpochVal">4 s</span></label>
+          <input type="range" id="bandEpoch" min="2" max="10" step="1" value="4">
+          <div class="sub">aaneensluitend, geen overlap</div>
+        </div>
+        <div class="ctl">
+          <label>Artefactgrens <span class="val" id="bandArtVal">6×</span></label>
+          <input type="range" id="bandArt" min="3" max="15" step="0.5" value="6">
+          <div class="sub">t.o.v. mediane amplitude</div>
+        </div>
+        <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
+          <button class="primary" id="bandRun">Analyseer alle kanalen</button>
+        </div>
+        <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
+          <button id="bandCsv" disabled>Download CSV</button>
+        </div>
+      </div>
+      <div id="bandResult" class="hidden collapsed">
+        <div class="tablewrap"><table class="btab" id="bandTable"></table></div>
+        <div class="heads" id="headplots"></div>
+        <div class="warn" id="bandWarn" style="display:none"></div>
+      </div>
+
+      <div class="gate-head" data-targets="connBody" tabindex="0">
+        <label class="switch"><input type="checkbox" id="connOn"><span>Connectiviteit</span></label>
+        <span class="right"><span class="duty" id="connVal">twee kanalen nodig</span><span class="chev">▾</span></span>
+      </div>
+      <div class="controls gate-body off collapsed" id="connBody">
+        <div class="ctl">
+          <label>Maat</label>
+          <select id="metric">
+            <option value="wpli" selected>wPLI</option>
+            <option value="pli">PLI</option>
+            <option value="plv">PLV</option>
+          </select>
+          <div class="sub">wPLI en PLI negeren nul-lag</div>
+        </div>
+        <div class="ctl">
+          <label>Koppelingsband</label>
+          <select id="connBand">
+            <option value="1,4">delta 1–4 Hz</option>
+            <option value="4,8">theta 4–8 Hz</option>
+            <option value="8,10" selected>lage alfa 8–10 Hz</option>
+            <option value="10,13">hoge alfa 10–13 Hz</option>
+            <option value="13,30">beta 13–30 Hz</option>
+            <option value="30,45">gamma 30–45 Hz</option>
+          </select>
+          <div class="sub">smal, anders is fase betekenisloos</div>
+        </div>
+        <div class="ctl">
+          <label>Vensterlengte <span class="val" id="connWinVal">2.0 s</span></label>
+          <input type="range" id="connWin" min="0.5" max="8" step="0.5" value="2">
+          <div class="sub">korter = ruiziger</div>
+        </div>
+      </div>
+
+      <div class="status" id="status">Laad een opname of het demosignaal om te beginnen.</div>
+    </div>
+  </div>
+
+  <div class="footnote">
+    <b>Over de spectrale kanteling.</b> De aperiodieke 1/f-achtergrond zet vrijwel alle vermogen
+    onderin de band, waardoor pieken in het spectrogram wegvallen tegen de delta-energie.
+    Kantelen met ongeveer +6 dB per octaaf maakt het spectrum vlak, zodat oscillatoire pieken en
+    niet-stationariteit zichtbaar worden. Let op: dit is uitsluitend een weergave-instelling.
+    De PDR-score en de connectiviteitsmaten rekenen altijd op het ongekantelde signaal, zodat
+    amplitudes en aperiodieke exponent onaangetast blijven.
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ============================ FFT ============================ */
+const twCache = new Map();
+function twiddles(n){
+  let t = twCache.get(n);
+  if (t) return t;
+  const cos = new Float64Array(n/2), sin = new Float64Array(n/2);
+  for (let i=0;i<n/2;i++){ const a = -2*Math.PI*i/n; cos[i]=Math.cos(a); sin[i]=Math.sin(a); }
+  t = {cos,sin}; twCache.set(n,t); return t;
+}
+function fft(re, im, inverse){
+  const n = re.length;
+  for (let i=1, j=0; i<n; i++){
+    let bit = n>>1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j){
+      let t = re[i]; re[i]=re[j]; re[j]=t;
+      t = im[i]; im[i]=im[j]; im[j]=t;
+    }
+  }
+  const {cos,sin} = twiddles(n);
+  for (let len=2; len<=n; len<<=1){
+    const half = len>>1, step = n/len;
+    for (let i=0;i<n;i+=len){
+      for (let j=0;j<half;j++){
+        const k = j*step;
+        const wr = cos[k], wi = inverse ? -sin[k] : sin[k];
+        const a = i+j, b = a+half;
+        const xr = re[b]*wr - im[b]*wi;
+        const xi = re[b]*wi + im[b]*wr;
+        re[b] = re[a]-xr; im[b] = im[a]-xi;
+        re[a] += xr;      im[a] += xi;
+      }
+    }
+  }
+  if (inverse){ for(let i=0;i<n;i++){ re[i]/=n; im[i]/=n; } }
+}
+const nextPow2 = n => { let p=1; while(p<n) p<<=1; return p; };
+
+/* ======================= EDF / BDF parser ==================== */
+function parseEDF(buffer){
+  const bytes = new Uint8Array(buffer);
+  const dec = new TextDecoder('latin1');
+  const isBDF = bytes[0] === 255;
+  const str = (o,l) => dec.decode(bytes.subarray(o,o+l)).trim();
+  const num = (o,l) => parseFloat(str(o,l));
+
+  const headerBytes = num(184,8);
+  let nRecords = num(236,8);
+  const recDur = num(244,8);
+  const nSig = parseInt(str(252,4),10);
+  if (!nSig || nSig < 1 || !isFinite(headerBytes)) throw new Error('Geen geldige EDF/BDF-header.');
+
+  const at = (base,i,len) => str(base + i*len, len);
+  const labels=[], physDim=[], physMin=[], physMax=[], digMin=[], digMax=[], nsr=[];
+  let o = 256;
+  for (let i=0;i<nSig;i++) labels.push(at(o,i,16));                    o += nSig*16;
+  o += nSig*80;                                                        // transducer
+  for (let i=0;i<nSig;i++) physDim.push(at(o,i,8));                    o += nSig*8;
+  for (let i=0;i<nSig;i++) physMin.push(parseFloat(at(o,i,8)));        o += nSig*8;
+  for (let i=0;i<nSig;i++) physMax.push(parseFloat(at(o,i,8)));        o += nSig*8;
+  for (let i=0;i<nSig;i++) digMin.push(parseFloat(at(o,i,8)));         o += nSig*8;
+  for (let i=0;i<nSig;i++) digMax.push(parseFloat(at(o,i,8)));         o += nSig*8;
+  o += nSig*80;                                                        // prefiltering
+  for (let i=0;i<nSig;i++) nsr.push(parseInt(at(o,i,8),10));
+
+  const bps = isBDF ? 3 : 2;
+  const recSize = nsr.reduce((a,b)=>a+b,0) * bps;
+  const avail = Math.floor((buffer.byteLength - headerBytes) / recSize);
+  if (!(nRecords > 0) || nRecords > avail) nRecords = avail;          // -1 bij open opnames
+  if (nRecords < 1) throw new Error('Geen datarecords gevonden.');
+
+  const offsets = []; let acc = 0;
+  for (let i=0;i<nSig;i++){ offsets.push(acc*bps); acc += nsr[i]; }
+
+  const channels = [], annIdx = [];
+  for (let i=0;i<nSig;i++){
+    if (/annotation/i.test(labels[i])){ if (nsr[i]) annIdx.push(i); continue; }
+    if (!nsr[i]) continue;
+    channels.push({
+      index:i, label:labels[i] || `sig ${i}`, unit:physDim[i] || '',
+      sfreq: nsr[i]/recDur, nSamples: nsr[i]*nRecords,
+      scale:(physMax[i]-physMin[i])/(digMax[i]-digMin[i]),
+      offset: physMin[i] - digMin[i]*((physMax[i]-physMin[i])/(digMax[i]-digMin[i]))
+    });
+  }
+  if (!channels.length) throw new Error('Geen signaalkanalen gevonden (alleen annotaties?).');
+
+  /* EDF+ annotaties. Elk datarecord bevat TAL's van de vorm
+     onset [21 duur] 20 tekst [20 tekst]* 0
+     De eerste TAL per record houdt alleen de tijd bij en heeft geen tekst;
+     die valt vanzelf af omdat we lege teksten overslaan. */
+  function readAnnotations(){
+    const out = [];
+    for (let rec=0; rec<nRecords; rec++){
+      for (const ai of annIdx){
+        const start = headerBytes + rec*recSize + offsets[ai];
+        const end = Math.min(start + nsr[ai]*bps, buffer.byteLength);
+        let i = start;
+        while (i < end){
+          while (i < end && bytes[i] === 0) i++;
+          let j = i;
+          while (j < end && bytes[j] !== 0) j++;
+          if (j > i){
+            const parts = dec.decode(bytes.subarray(i, j)).split('\x14');
+            const head = parts[0].split('\x15');
+            const onset = parseFloat(head[0]);
+            const dur = head[1] !== undefined ? parseFloat(head[1]) : 0;
+            if (isFinite(onset)){
+              for (let k=1;k<parts.length;k++){
+                const txt = parts[k].replace(/\0/g,'').trim();
+                if (txt) out.push({onset, duration: isFinite(dur) ? dur : 0, text: txt});
+              }
+            }
+          }
+          i = j + 1;
+        }
+      }
+    }
+    out.sort((a,b) => a.onset - b.onset);
+    return out;
+  }
+  const annotations = annIdx.length ? readAnnotations() : [];
+
+  const view = new DataView(buffer);
+  function read(ch, fromSample, count){
+    const per = nsr[ch.index];
+    const out = new Float64Array(count);
+    for (let k=0;k<count;k++){
+      const s = fromSample + k;
+      if (s >= ch.nSamples) break;
+      const rec = (s / per) | 0, within = s - rec*per;
+      const pos = headerBytes + rec*recSize + offsets[ch.index] + within*bps;
+      let raw;
+      if (isBDF){
+        raw = view.getUint8(pos) | (view.getUint8(pos+1)<<8) | (view.getInt8(pos+2)<<16);
+      } else {
+        raw = view.getInt16(pos, true);
+      }
+      out[k] = raw*ch.scale + ch.offset;
+    }
+    return out;
+  }
+  return {
+    channels, annotations, nRecords, recDur, isBDF, read,
+    duration: nRecords*recDur,
+    patient: str(8,80), startDate: str(168,8), startTime: str(176,8)
+  };
+}
+
+/* ==================== signaalbewerking ======================= */
+function detrend(x){
+  const n = x.length;
+  let sx=0, sy=0, sxy=0, sxx=0;
+  for (let i=0;i<n;i++){ sx+=i; sy+=x[i]; sxy+=i*x[i]; sxx+=i*i; }
+  const d = n*sxx - sx*sx;
+  const a = d ? (n*sxy - sx*sy)/d : 0;
+  const b = (sy - a*sx)/n;
+  const out = new Float64Array(n);
+  for (let i=0;i<n;i++) out[i] = x[i] - (a*i + b);
+  return out;
+}
+
+function taperEdges(x, nTap){
+  if (nTap < 2) return;
+  const m = Math.min(nTap, x.length>>1);
+  for (let i=0;i<m;i++){
+    const w = 0.5 - 0.5*Math.cos(Math.PI*i/m);
+    x[i] *= w; x[x.length-1-i] *= w;
+  }
+}
+
+/**
+ * Bandpass + notch + spectrale kanteling in één FFT-passage.
+ * Frequentiedomein = per constructie nulfase, dus geen latentievervorming.
+ */
+function processSignal(x, sfreq, lo, hi, notchHz, tiltDbOct){
+  const n = x.length;
+  const nfft = nextPow2(n);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  const d = detrend(x);
+  taperEdges(d, Math.round(sfreq*0.5));
+  re.set(d);
+
+  fft(re, im, false);
+
+  const df = sfreq/nfft, nyq = sfreq/2;
+  const hiC = Math.min(hi, nyq*0.96);
+  const tiltExp = tiltDbOct/6.0205999;
+  const fRef = 10;
+  const half = nfft>>1;
+
+  for (let k=0;k<=half;k++){
+    const f = k*df;
+    let g;
+    // bandpass met zachte flanken (raised cosine) tegen ringing
+    if (f <= 0){ g = 0; }
+    else {
+      const wLo = Math.max(lo*0.5, 0.1), wHi = Math.max(hiC*0.12, 2);
+      let gl = f >= lo ? 1 : (f <= lo-wLo ? 0 : 0.5 - 0.5*Math.cos(Math.PI*(f-(lo-wLo))/wLo));
+      let gh = f <= hiC ? 1 : (f >= hiC+wHi ? 0 : 0.5 + 0.5*Math.cos(Math.PI*(f-hiC)/wHi));
+      g = gl*gh;
+    }
+    if (g > 0 && notchHz > 0){
+      for (let nf = notchHz; nf < nyq; nf += notchHz){
+        const bw = 1.2;
+        const dd = (f-nf)/bw;
+        if (Math.abs(dd) < 5) g *= (1 - Math.exp(-0.5*dd*dd));
+      }
+    }
+    if (g > 0 && tiltExp !== 0){
+      g *= Math.pow(Math.max(f,0.5)/fRef, tiltExp);
+    }
+    re[k] *= g; im[k] *= g;
+    if (k > 0 && k < half){
+      const m = nfft-k;
+      re[m] *= g; im[m] *= g;
+    }
+  }
+
+  fft(re, im, true);
+  return re.subarray(0, n);
+}
+
+/* ---------- analytisch signaal (Hilbert) ---------- */
+function analytic(x){
+  const n = x.length, nfft = nextPow2(n);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  re.set(x);
+  fft(re, im, false);
+  const half = nfft>>1;
+  for (let k=1;k<half;k++){ re[k]*=2; im[k]*=2; }
+  for (let k=half+1;k<nfft;k++){ re[k]=0; im[k]=0; }
+  fft(re, im, true);
+  return {re:re.subarray(0,n), im:im.subarray(0,n)};
+}
+
+function phaseSync(a1, a2, sfreq, metric, winSec){
+  const n = Math.min(a1.re.length, a2.re.length);
+  const W = Math.max(8, Math.round(winSec*sfreq));
+  const hop = Math.max(1, Math.round(W/8));
+  const nC = Math.max(1, Math.floor((n - W)/hop) + 1);
+
+  const dphi = new Float64Array(n), amp = new Float64Array(n);
+  for (let i=0;i<n;i++){
+    // fase- en amplitudeverschil uit het kruisspectrum
+    const cr = a1.re[i]*a2.re[i] + a1.im[i]*a2.im[i];
+    const ci = a1.im[i]*a2.re[i] - a1.re[i]*a2.im[i];
+    dphi[i] = Math.atan2(ci, cr);
+    amp[i] = Math.hypot(cr, ci);
+  }
+
+  const coarse = new Float64Array(nC);
+  for (let c=0;c<nC;c++){
+    const off = c*hop;
+    let sr=0, si=0, sgn=0, imSum=0, absSum=0;
+    for (let k=0;k<W;k++){
+      const d = dphi[off+k], s = Math.sin(d);
+      sr += Math.cos(d); si += s;
+      sgn += Math.sign(s);
+      const im = amp[off+k]*s;
+      imSum += im; absSum += Math.abs(im);
+    }
+    let v;
+    if (metric === 'plv'){
+      // PLV kent geen betekenisvolle richting: bij nul-lag — juist waar hij
+      // het hoogst is — zou het teken willekeurig omklappen. Dus ongetekend.
+      v = Math.hypot(sr, si)/W;
+    } else if (metric === 'pli'){
+      v = sgn/W;
+    } else {                                    // wPLI
+      v = absSum > 0 ? imSum/absSum : 0;
+    }
+    coarse[c] = v;
+  }
+
+  // uitrekken naar samplerresolutie zodat de gate hem kan gebruiken
+  const full = new Float64Array(n);
+  for (let i=0;i<n;i++){
+    const p = Math.min(nC-1, Math.max(0, (i - W/2)/hop));
+    const i0 = Math.floor(p), f = p - i0;
+    full[i] = coarse[i0]*(1-f) + coarse[Math.min(nC-1, i0+1)]*f;
+  }
+  let mean = 0;
+  for (let c=0;c<nC;c++) mean += Math.abs(coarse[c]);
+  return {series:full, coarse, mean:mean/nC, W, hop};
+}
+
+/* ==================== PDR-detectie ==========================
+ * "Duidelijk aanwezig" wordt hier opgesplitst in drie toetsbare eisen:
+ *   1. er is een spectrale piek in de zoekband die boven de aperiodieke
+ *      achtergrond uitkomt (prominentie in dB, na een 1/f-fit)
+ *   2. het signaal is op die frequentie werkelijk ritmisch (autocorrelatie
+ *      op lag 1/f en 2/f) — een spectrale bult alleen is geen ritme
+ *   3. de epoch is niet door artefact vervuild
+ * De zoekband staat bewust ruim: een vertraagde PDR is iets anders dan
+ * een afwezige PDR, en een detector die op 8-13 vastzit verwart die twee.
+ */
+function epochPSD(seg, sfreq){
+  const n = seg.length, nfft = nextPow2(n);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  let mean = 0;
+  for (let i=0;i<n;i++) mean += seg[i];
+  mean /= n;
+  for (let i=0;i<n;i++) re[i] = (seg[i]-mean)*(0.5 - 0.5*Math.cos(2*Math.PI*i/(n-1)));
+  fft(re, im, false);
+  const half = nfft>>1;
+  const psd = new Float64Array(half);
+  for (let k=0;k<half;k++) psd[k] = re[k]*re[k] + im[k]*im[k];
+  return {psd, df: sfreq/nfft};
+}
+
+function aperiodicResidual(psd, df, loSearch, hiSearch){
+  // rechte lijn door log10(P) vs log10(f), met de zoekband eruit gelaten
+  let sx=0, sy=0, sxy=0, sxx=0, m=0;
+  const fFitLo = 2, fFitHi = 40;
+  for (let k=1;k<psd.length;k++){
+    const f = k*df;
+    if (f < fFitLo || f > fFitHi) continue;
+    if (f > loSearch-1 && f < hiSearch+1) continue;
+    if (Math.abs(f-50) < 3 || Math.abs(f-60) < 3) continue;
+    const X = Math.log10(f), Y = Math.log10(psd[k] + 1e-30);
+    sx+=X; sy+=Y; sxy+=X*Y; sxx+=X*X; m++;
+  }
+  if (m < 6) return null;
+  const d = m*sxx - sx*sx;
+  const slope = d ? (m*sxy - sx*sy)/d : 0;
+  const icept = (sy - slope*sx)/m;
+  let best = -Infinity, bestF = 0;
+  for (let k=1;k<psd.length;k++){
+    const f = k*df;
+    if (f < loSearch || f > hiSearch) continue;
+    const resid = 10*(Math.log10(psd[k] + 1e-30) - (slope*Math.log10(f) + icept));
+    if (resid > best){ best = resid; bestF = f; }
+  }
+  return {prominence: best, peakF: bestF, exponent: -slope};
+}
+
+function rhythmicity(xb, from, len, sfreq, peakF){
+  const L = Math.round(sfreq/peakF);
+  if (L < 2 || 2*L >= len) return 0;
+  let e=0, r1=0, r2=0;
+  for (let i=0;i<len;i++) e += xb[from+i]*xb[from+i];
+  if (e <= 0) return 0;
+  for (let i=0;i<len-L;i++)   r1 += xb[from+i]*xb[from+i+L];
+  for (let i=0;i<len-2*L;i++) r2 += xb[from+i]*xb[from+i+2*L];
+  // een zuiver ritme houdt correlatie vast over meerdere cycli
+  const c1 = Math.max(0, r1/e), c2 = Math.max(0, r2/e);
+  return Math.min(1, 0.5*(c1 + c2));
+}
+
+async function analysePDR(ch, opt, onProgress){
+  const sfreq = ch.sfreq;
+  const nTot = ch.nSamples;
+  const epochN = Math.round(opt.epochSec*sfreq);
+  const hopN = Math.round(opt.hopSec*sfreq);
+  const BINW = 0.5;
+  const nBins = Math.max(1, Math.ceil((opt.hiSearch - opt.loSearch)/BINW));
+
+  // robuuste amplitudeschaal uit steekproeven, voor artefactafwijzing
+  const probes = [];
+  for (let p=0;p<24;p++){
+    const at = Math.floor(p/24*Math.max(1, nTot-epochN));
+    const s = S.edf.read(ch, at, Math.min(epochN, nTot-at));
+    if (!s || !s.length) break;
+    for (let i=0;i<s.length;i+=7) probes.push(Math.abs(s[i]));
+  }
+  probes.sort((a,b)=>a-b);
+  const medAbs = probes[Math.floor(probes.length*0.5)] || 1;
+  const artThr = medAbs*opt.artFactor;
+
+  const epochs = [];
+  const chunkN = Math.round(120*sfreq);
+  for (let base=0; base<nTot-epochN; base+=chunkN){
+    const pad = epochN;
+    const take = Math.min(chunkN + pad, nTot - base);
+    const raw = S.edf.read(ch, base, take);
+    const xw = processSignal(raw, sfreq, 1, Math.min(45, sfreq/2*0.9), opt.notch, 0);
+    const xb = processSignal(raw, sfreq, opt.loSearch, opt.hiSearch, 0, 0);
+
+    for (let off=0; off+epochN<=take; off+=hopN){
+      const gStart = base + off;
+      if (gStart + epochN > nTot) break;
+      if (off >= chunkN && base + chunkN < nTot) break;   // overlap niet dubbel tellen
+
+      // conditie-tags: A = het segment waarover de score gaat, B = vergelijking
+      const t0 = gStart/sfreq, t1 = t0 + opt.epochSec;
+      const inA = opt.segments ? opt.segments.some(s => t0 >= s[0] && t1 <= s[1]) : true;
+      const inB = opt.segmentsB ? opt.segmentsB.some(s => t0 >= s[0] && t1 <= s[1]) : false;
+      if (!inA && !inB && opt.segments) {
+        // buiten beide condities: wel tonen op de tijdlijn, niet meetellen
+      }
+
+      let peakAbs = 0;
+      for (let i=0;i<epochN;i+=3){ const v = Math.abs(raw[off+i]); if (v > peakAbs) peakAbs = v; }
+      if (peakAbs > artThr){
+        epochs.push({t:gStart/sfreq, rejected:true, present:false, a:inA, b:inB});
+        continue;
+      }
+      const {psd, df} = epochPSD(xw.subarray(off, off+epochN), sfreq);
+      const ap = aperiodicResidual(psd, df, opt.loSearch, opt.hiSearch);
+      if (!ap){ epochs.push({t:gStart/sfreq, rejected:true, present:false, a:inA, b:inB}); continue; }
+      const rhy = rhythmicity(xb, off, epochN, sfreq, ap.peakF);
+      const present = ap.prominence >= opt.promDb && rhy >= opt.rhyMin;
+
+      // vermogen in vaste bins over de zoekband, zodat later voor beide
+      // condities exact dezelfde band vergeleken kan worden
+      const bins = new Float32Array(nBins);
+      for (let k=1;k<psd.length;k++){
+        const f = k*df;
+        if (f < opt.loSearch || f >= opt.hiSearch) continue;
+        bins[Math.min(nBins-1, Math.floor((f - opt.loSearch)/BINW))] += psd[k];
+      }
+      epochs.push({
+        t:gStart/sfreq, rejected:false, present, a:inA, b:inB, bins,
+        peakF:ap.peakF, prom:ap.prominence, rhy, exponent:ap.exponent
+      });
+    }
+    if (onProgress) onProgress(Math.min(1, (base+chunkN)/nTot));
+    await new Promise(r => setTimeout(r, 0));
+  }
+
+  const inScope = epochs.filter(e => e.a);
+  const accepted = inScope.filter(e => !e.rejected);
+  const present = accepted.filter(e => e.present);
+  const freqs = present.map(e => e.peakF).sort((a,b)=>a-b);
+  const proms = present.map(e => e.prom).sort((a,b)=>a-b);
+  const res = {
+    epochs,
+    nTotal: inScope.length,
+    nRejected: inScope.length - accepted.length,
+    nAccepted: accepted.length,
+    pct: accepted.length ? present.length/accepted.length*100 : 0,
+    medianF: freqs.length ? freqs[Math.floor(freqs.length/2)] : null,
+    medianProm: proms.length ? proms[Math.floor(proms.length/2)] : null,
+    iqrF: freqs.length > 3
+      ? [freqs[Math.floor(freqs.length*0.25)], freqs[Math.floor(freqs.length*0.75)]] : null,
+    binLo: opt.loSearch, binW: BINW
+  };
+  res.react = computeReactivity(res, opt);
+  return res;
+}
+
+/**
+ * Reactiviteit: de attenuatie van het ritme tussen twee condities.
+ * Beide condities worden in EXACT dezelfde band gemeten — de band die uit
+ * conditie A volgt — want anders vergelijk je twee verschillende dingen.
+ */
+function bandPower(bins, binLo, binW, fLo, fHi){
+  let p = 0;
+  for (let i=0;i<bins.length;i++){
+    const fc = binLo + (i+0.5)*binW;
+    if (fc >= fLo && fc <= fHi) p += bins[i];
+  }
+  return p;
+}
+
+function computeReactivity(res, opt){
+  if (!opt.segmentsB) return null;
+  const A = res.epochs.filter(e => e.a && !e.rejected);
+  const B = res.epochs.filter(e => e.b && !e.rejected);
+  if (!A.length || !B.length) return {insufficient:true, nA:A.length, nB:B.length};
+
+  const pres = A.filter(e => e.present);
+  const fsrc = (pres.length ? pres : A).map(e => e.peakF).sort((x,y)=>x-y);
+  const refF = fsrc[Math.floor(fsrc.length/2)];
+  const half = opt.reactWidth || 2;
+  const pw = e => bandPower(e.bins, res.binLo, res.binW, refF-half, refF+half);
+  const med = arr => {
+    const s = arr.map(pw).sort((x,y)=>x-y);
+    return s.length ? s[Math.floor(s.length/2)] : 0;
+  };
+  const pA = med(A), pB = med(B);
+  if (!(pA > 0)) return {insufficient:true, nA:A.length, nB:B.length};
+
+  const ratio = pB/pA;
+  const atten = (1 - ratio)*100;
+  const db = 10*Math.log10(Math.max(ratio, 1e-9));
+
+  // per overgang: elk A-segment tegen het eerstvolgende B-segment
+  const perTrans = [];
+  (opt.segments || []).forEach(sa => {
+    const sb = (opt.segmentsB || []).find(x => x[0] >= sa[1] - 0.001);
+    if (!sb) return;
+    const ea = A.filter(e => e.t >= sa[0] && e.t < sa[1]);
+    const eb = B.filter(e => e.t >= sb[0] && e.t < sb[1]);
+    if (ea.length < 2 || eb.length < 2) return;
+    const a = med(ea), b = med(eb);
+    if (a > 0) perTrans.push({at: sb[0], atten: (1 - b/a)*100});
+  });
+
+  return {
+    refF, half, pA, pB, ratio, atten, db, perTrans,
+    nA: A.length, nB: B.length,
+    pctA: A.length ? A.filter(e=>e.present).length/A.length*100 : 0,
+    pctB: B.length ? B.filter(e=>e.present).length/B.length*100 : 0,
+    verdict: atten >= 50 ? 'duidelijk reactief'
+           : atten >= 25 ? 'beperkt reactief'
+           : 'niet reactief'
+  };
+}
+
+/* ==================== bandverdeling ==========================
+ * Relatief vermogen per klassieke band, over de hele opname.
+ *
+ * Twee keuzes die de uitkomst bepalen en dus expliciet zijn:
+ *  - De PSD wordt per bin gemedieerd over epochs, niet gemiddeld. Eén
+ *    doorgeglipt artefact tilt een gemiddelde spectrum omhoog; een mediaan
+ *    niet.
+ *  - Netstoringsbins worden overal uitgesloten, ook uit de noemer, zodat de
+ *    percentages een echte verdeling van het overgebleven spectrum blijven.
+ */
+const BAND_DEFS = [
+  ['delta', 1, 4],       ['theta', 4, 8],
+  ['lage alfa', 8, 10],  ['hoge alfa', 10, 13],
+  ['beta', 13, 30],      ['gamma', 30, 45]
+];
+
+function isNotchBin(f, notch){
+  if (!notch) return false;
+  for (let nf = notch; nf < 200; nf += notch) if (Math.abs(f - nf) < 1.5) return true;
+  return false;
+}
+
+function fitExponent(psd, df, notch){
+  let sx=0, sy=0, sxy=0, sxx=0, m=0;
+  for (let k=1;k<psd.length;k++){
+    const f = k*df;
+    if (f < 2 || f > 40) continue;
+    if (f > 7 && f < 14) continue;            // alfapiek eruit
+    if (isNotchBin(f, notch)) continue;
+    const X = Math.log10(f), Y = Math.log10(psd[k] + 1e-30);
+    sx+=X; sy+=Y; sxy+=X*Y; sxx+=X*X; m++;
+  }
+  if (m < 8) return null;
+  const d = m*sxx - sx*sx;
+  return d ? -((m*sxy - sx*sy)/d) : null;
+}
+
+async function analyseBands(channels, opt, onProgress){
+  const out = [];
+  for (let ci=0; ci<channels.length; ci++){
+    const ch = channels[ci];
+    const sfreq = ch.sfreq, nTot = ch.nSamples;
+    const epochN = Math.round(opt.epochSec*sfreq);
+    const hopN = epochN;                        // aaneensluitend, geen overlap
+    const fTop = Math.min(opt.fTop, sfreq/2*0.9);
+    if (epochN < 64 || nTot < epochN){ out.push({ch, empty:true}); continue; }
+
+    // robuuste amplitudeschaal voor artefactafwijzing
+    const probes = [];
+    for (let p=0;p<24;p++){
+      const at = Math.floor(p/24*Math.max(1, nTot-epochN));
+      const seg = S.edf.read(ch, at, Math.min(epochN, nTot-at));
+      for (let i=0;i<seg.length;i+=5) probes.push(Math.abs(seg[i]));
+    }
+    probes.sort((a,b)=>a-b);
+    const medAbs = probes[Math.floor(probes.length*0.5)] || 0;
+    const artThr = medAbs*opt.artFactor;
+
+    let nEp = 0, nRej = 0, cols = null, df = 0, kLo = 0, kHi = 0;
+    const chunkN = Math.round(180*sfreq);
+    for (let base=0; base<nTot-epochN; base+=chunkN){
+      const take = Math.min(chunkN, nTot - base);
+      const raw = S.edf.read(ch, base, take);
+      for (let off=0; off+epochN<=take; off+=hopN){
+        const t0 = (base+off)/sfreq, t1 = t0 + opt.epochSec;
+        if (opt.segments && !opt.segments.some(s => t0 >= s[0] && t1 <= s[1])) continue;
+        nEp++;
+
+        let peak = 0, sum = 0, sum2 = 0;
+        for (let i=0;i<epochN;i++){
+          const v = raw[off+i];
+          const a = Math.abs(v);
+          if (a > peak) peak = a;
+          sum += v; sum2 += v*v;
+        }
+        const sd = Math.sqrt(Math.max(0, sum2/epochN - (sum/epochN)**2));
+        if ((medAbs > 0 && peak > artThr) || sd < medAbs*0.02){ nRej++; continue; }
+
+        const r = epochPSD(raw.subarray(off, off+epochN), sfreq);
+        if (!cols){
+          df = r.df;
+          kLo = Math.max(1, Math.round(1/df));
+          kHi = Math.min(r.psd.length-1, Math.round(fTop/df));
+          cols = Array.from({length: kHi-kLo+1}, () => []);
+        }
+        for (let k=kLo;k<=kHi;k++) cols[k-kLo].push(r.psd[k]);
+      }
+      if (onProgress) onProgress((ci + Math.min(1,(base+chunkN)/nTot))/channels.length);
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    if (!cols || !cols[0].length){ out.push({ch, empty:true, nEp, nRej}); continue; }
+
+    // mediane PSD per bin
+    const med = new Float64Array(kHi-kLo+1);
+    for (let i=0;i<cols.length;i++){
+      const a = cols[i]; a.sort((x,y)=>x-y);
+      med[i] = a[Math.floor(a.length/2)];
+    }
+    const full = new Float64Array(kHi+1);
+    for (let k=kLo;k<=kHi;k++) full[k] = med[k-kLo];
+
+    let total = 0;
+    const bandP = BAND_DEFS.map(() => 0);
+    for (let k=kLo;k<=kHi;k++){
+      const f = k*df;
+      if (isNotchBin(f, opt.notch)) continue;
+      if (f > fTop) continue;
+      total += full[k];
+      BAND_DEFS.forEach(([, lo, hi], bi) => {
+        if (f >= lo && f < Math.min(hi, fTop)) bandP[bi] += full[k];
+      });
+    }
+    out.push({
+      ch, empty:false, nEp, nRej,
+      pct: bandP.map(p => total > 0 ? p/total*100 : 0),
+      exponent: fitExponent(full, df, opt.notch),
+      fTop
+    });
+  }
+  return out;
+}
+
+/* ---------- STFT voor het spectrogram ---------- */
+function stft(x, sfreq, cols, fMax){
+  const nper = Math.min(nextPow2(Math.round(sfreq*2)), nextPow2(x.length)>>1 || 256);
+  const hop = Math.max(1, Math.floor((x.length - nper)/Math.max(1, cols-1)));
+  const nCols = Math.max(1, Math.floor((x.length - nper)/hop) + 1);
+  const win = new Float64Array(nper);
+  for (let i=0;i<nper;i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/(nper-1));
+  const df = sfreq/nper;
+  const nRows = Math.max(2, Math.min(nper>>1, Math.ceil(fMax/df)));
+  const out = new Float32Array(nCols*nRows);
+  const re = new Float64Array(nper), im = new Float64Array(nper);
+  for (let c=0;c<nCols;c++){
+    const off = c*hop;
+    for (let i=0;i<nper;i++){ re[i] = (x[off+i]||0)*win[i]; im[i] = 0; }
+    fft(re, im, false);
+    for (let r=0;r<nRows;r++){
+      const p = re[r]*re[r] + im[r]*im[r];
+      out[c*nRows + r] = 10*Math.log10(p + 1e-20);
+    }
+  }
+  return {data:out, nCols, nRows, df, hop, nper};
+}
+
+/* ============================ app ============================ */
+const el = id => document.getElementById(id);
+const S = {
+  edf:null, chL:null, chR:null,
+  sfreq:0, pending:null, demo:false,
+  conn:null, pdr:null, bands:null, showAllChannels:false
+};
+
+/* ---- kleurenschaal: donker → teal → amber → licht ---- */
+function heat(t){
+  t = Math.max(0, Math.min(1, t));
+  const stops = [
+    [0.00, 12, 19, 21],
+    [0.32, 26, 68, 76],
+    [0.58, 71,199,193],
+    [0.80,232,163, 61],
+    [1.00,255,238,205]
+  ];
+  for (let i=0;i<stops.length-1;i++){
+    const a = stops[i], b = stops[i+1];
+    if (t <= b[0]){
+      const u = (t-a[0])/(b[0]-a[0]);
+      return [a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u, a[3]+(b[3]-a[3])*u];
+    }
+  }
+  return [255,238,205];
+}
+
+function fitCanvas(c){
+  const dpr = window.devicePixelRatio || 1;
+  const r = c.getBoundingClientRect();
+  c.width = Math.max(1, Math.round(r.width*dpr));
+  c.height = Math.max(1, Math.round(r.height*dpr));
+  const g = c.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  return {g, w:r.width, h:r.height};
+}
+
+const PAD_L = 40, PAD_R = 52;
+
+const BANDS = [[1,4,'δ'],[4,8,'θ'],[8,10,'α₁'],[10,13,'α₂'],[13,30,'β'],[30,45,'γ']];
+
+function drawSpectrogram(sig, sfreq, fMax){
+  const c = el('spec');
+  const {g,w,h} = fitCanvas(c);
+  g.fillStyle = '#0C1315'; g.fillRect(0,0,w,h);
+  const plotW = w - PAD_L - PAD_R, plotH = h - 18;
+  if (!sig || plotW < 10) return;
+
+  const S1 = stft(sig, sfreq, Math.min(1100, Math.round(plotW*2)), fMax);
+  const vals = Array.from(S1.data);
+  vals.sort((a,b)=>a-b);
+  const lo = vals[Math.floor(vals.length*0.12)];
+  const hi = vals[Math.floor(vals.length*0.995)];
+  const span = Math.max(1e-6, hi-lo);
+
+  const img = g.createImageData(Math.round(plotW), Math.round(plotH));
+  for (let px=0; px<img.width; px++){
+    const col = Math.min(S1.nCols-1, Math.floor(px/img.width*S1.nCols));
+    for (let py=0; py<img.height; py++){
+      const f = (1 - py/img.height)*fMax;
+      const row = Math.min(S1.nRows-1, Math.round(f/S1.df));
+      const t = (S1.data[col*S1.nRows + row] - lo)/span;
+      const [r,gg,b] = heat(t);
+      const o = (py*img.width + px)*4;
+      img.data[o]=r; img.data[o+1]=gg; img.data[o+2]=b; img.data[o+3]=255;
+    }
+  }
+  g.putImageData(img, PAD_L, 0);
+
+  // dubbele frequentie-as: links EEG-Hz, rechts hoorbare Hz
+  g.font = '10px "IBM Plex Mono", monospace';
+  g.textBaseline = 'middle';
+  const ticks = fMax <= 20 ? [0,5,10,15,20] : [0,5,10,15,20,30,40,50,60].filter(v=>v<=fMax);
+  ticks.forEach(f => {
+    const y = plotH - (f/fMax)*plotH;
+    g.strokeStyle = 'rgba(230,236,234,0.09)';
+    g.beginPath(); g.moveTo(PAD_L, y+0.5); g.lineTo(PAD_L+plotW, y+0.5); g.stroke();
+    g.fillStyle = '#9A6E2C'; g.textAlign = 'right';
+    g.fillText(f.toFixed(0), PAD_L-7, Math.max(6, Math.min(plotH-6, y)));
+  });
+
+  // rechteras: klassieke frequentiebanden
+  g.textAlign = 'left';
+  BANDS.forEach(([lo2, hi2, name]) => {
+    if (lo2 >= fMax) return;
+    const yTop = plotH - (Math.min(hi2, fMax)/fMax)*plotH;
+    const yBot = plotH - (lo2/fMax)*plotH;
+    if (yBot - yTop < 9) return;
+    g.strokeStyle = 'rgba(71,199,193,0.30)'; g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(PAD_L+plotW+5.5, yTop+1); g.lineTo(PAD_L+plotW+5.5, yBot-1); g.stroke();
+    g.fillStyle = '#2E7A78';
+    g.fillText(name, PAD_L+plotW+10, (yTop+yBot)/2);
+  });
+
+  // tijd-as in EEG-seconden
+  const total = sig.length/sfreq;
+  g.textAlign = 'center'; g.fillStyle = '#5C6E71';
+  const nT = 6;
+  for (let i=0;i<=nT;i++){
+    const x = PAD_L + plotW*i/nT;
+    const t0 = parseFloat(el('start').value) + total*i/nT;
+    g.fillText(fmtTime(t0), x, plotH+9);
+  }
+  drawMarkers(g, plotW, plotH, parseFloat(el('start').value) || 0, total);
+  el('specRange').textContent = `0–${fMax.toFixed(0)} Hz · ${total.toFixed(0)} s`;
+}
+
+function drawWave(sig, sfreq){
+  const c = el('wave');
+  const {g,w,h} = fitCanvas(c);
+  g.fillStyle = '#0C1315'; g.fillRect(0,0,w,h);
+  const plotW = w - PAD_L - PAD_R;
+  if (!sig || plotW < 10) return;
+  g.strokeStyle = 'rgba(230,236,234,0.10)';
+  g.beginPath(); g.moveTo(PAD_L, h/2+0.5); g.lineTo(PAD_L+plotW, h/2+0.5); g.stroke();
+
+  let peak = 0;
+  const stride = Math.max(1, Math.floor(sig.length/20000));
+  for (let i=0;i<sig.length;i+=stride) peak = Math.max(peak, Math.abs(sig[i]));
+  if (!peak) peak = 1;
+
+  const per = sig.length/plotW;
+  const amp = h/2 - 3;
+  g.strokeStyle = '#E8A33D'; g.lineWidth = 1;
+  g.beginPath();
+  for (let px=0; px<plotW; px++){
+    const a = Math.floor(px*per), b = Math.min(sig.length, Math.floor((px+1)*per));
+    let mn=Infinity, mxv=-Infinity;
+    for (let i=a;i<b;i++){ const v=sig[i]; if(v<mn)mn=v; if(v>mxv)mxv=v; }
+    if (mn===Infinity) continue;
+    g.moveTo(PAD_L+px+0.5, h/2 - (mxv/peak)*amp);
+    g.lineTo(PAD_L+px+0.5, h/2 - (mn/peak)*amp);
+  }
+  g.stroke();
+  drawMarkers(g, plotW, h, parseFloat(el('start').value) || 0, sig.length/sfreq);
+}
+
+function drawConn(){
+  const c = el('conn');
+  const {g,w,h} = fitCanvas(c);
+  g.fillStyle = '#0C1315'; g.fillRect(0,0,w,h);
+  const plotW = w - PAD_L - PAD_R;
+  if (plotW < 10) return;
+
+  const mid = h/2, amp = h/2 - 5;
+  g.strokeStyle = 'rgba(230,236,234,0.12)';
+  g.beginPath(); g.moveTo(PAD_L, mid+0.5); g.lineTo(PAD_L+plotW, mid+0.5); g.stroke();
+
+  g.font = '9.5px "IBM Plex Mono", monospace';
+  g.textBaseline = 'middle'; g.textAlign = 'right';
+  g.fillStyle = '#5C6E71';
+  g.fillText('+1', PAD_L-7, 7);
+  g.fillText('0', PAD_L-7, mid);
+  g.fillText('−1', PAD_L-7, h-7);
+
+  const C = S.conn;
+  if (!C){
+    g.textAlign = 'center'; g.fillStyle = '#3C4A4D';
+    g.fillText(S.chR ? 'connectiviteit staat uit' : 'shift-klik een tweede kanaal',
+               PAD_L+plotW/2, mid);
+    return;
+  }
+
+  // gevulde vlakken: boven de lijn loopt links voor, eronder rechts
+  const nC = C.coarse.length;
+  for (const side of [1,-1]){
+    g.beginPath();
+    g.moveTo(PAD_L, mid);
+    for (let px=0; px<plotW; px++){
+      const i = Math.min(nC-1, Math.floor(px/plotW*nC));
+      const v = C.coarse[i];
+      const y = mid - (side > 0 ? Math.max(0, v) : Math.min(0, v))*amp;
+      g.lineTo(PAD_L+px, y);
+    }
+    g.lineTo(PAD_L+plotW, mid);
+    g.closePath();
+    g.fillStyle = (el('metric').value === 'plv')
+      ? 'rgba(230,236,234,0.40)'
+      : (side > 0 ? 'rgba(232,163,61,0.55)' : 'rgba(71,199,193,0.55)');
+    g.fill();
+  }
+
+}
+
+/* ---------- annotaties ---------- */
+function buildAnnotations(){
+  const list = el('annList'), anns = (S.edf && S.edf.annotations) || [];
+  list.innerHTML = '';
+  el('annCount').textContent = anns.length || '0';
+  if (!anns.length){
+    list.innerHTML = '<div class="empty" style="padding:22px 14px">geen annotaties in dit bestand</div>';
+  } else {
+    anns.forEach(a => {
+      const row = document.createElement('div');
+      row.className = 'ann';
+      row.tabIndex = 0;
+      row.innerHTML = `<span class="at">${fmtClock(a.onset)}</span>
+        <span class="tx">${a.text.replace(/[<>&]/g,'')}</span>
+        ${a.duration > 0 ? `<span class="du">${a.duration.toFixed(0)}s</span>` : ''}`;
+      const go = () => {
+        const win = parseFloat(el('winLen').value);
+        const sl = el('start');
+        sl.value = Math.max(0, Math.min(parseFloat(sl.max), Math.round(a.onset - win*0.1)));
+        el('startVal').textContent = fmtTime(parseFloat(sl.value));
+        render();
+      };
+      row.onclick = go;
+      row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } };
+      list.appendChild(row);
+    });
+  }
+
+  // unieke labels als segmentkeuze voor de PDR-analyse
+  const counts = new Map();
+  anns.forEach(a => counts.set(a.text, (counts.get(a.text)||0) + 1));
+  const sorted = [...counts.entries()].sort((a,b) => b[1]-a[1]).slice(0, 40);
+  [['pdrSeg','hele opname'], ['pdrSegB','geen (geen reactiviteit)'],
+   ['bandSeg','hele opname']].forEach(([id, first]) => {
+    const sel = el(id), cur = sel.value;
+    sel.innerHTML = `<option value="">${first}</option>`;
+    sorted.forEach(([txt, n]) => {
+      const o = document.createElement('option');
+      o.value = txt;
+      o.textContent = `${txt} (${n}×)`;
+      sel.appendChild(o);
+    });
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  });
+}
+
+const fmtClock = s => {
+  const m = Math.floor(s/60), sec = s - m*60;
+  return `${m}:${sec.toFixed(1).padStart(4,'0')}`;
+};
+
+/**
+ * Intervallen voor één annotatielabel. Heeft de annotatie een duur, dan is
+ * dat het interval; anders loopt het door tot de eerstvolgende annotatie —
+ * de gebruikelijke betekenis van een toestandsmarkering zoals "ogen dicht".
+ */
+function segmentsFor(label){
+  const anns = (S.edf && S.edf.annotations) || [];
+  if (!label || !anns.length) return null;
+  const total = S.chL ? S.chL.nSamples/S.chL.sfreq : Infinity;
+  const segs = [];
+  anns.forEach((a, i) => {
+    if (a.text !== label) return;
+    let end;
+    if (a.duration > 0) end = a.onset + a.duration;
+    else {
+      const nxt = anns.find(b => b.onset > a.onset + 0.001);
+      end = nxt ? nxt.onset : total;
+    }
+    if (end > a.onset) segs.push([a.onset, Math.min(end, total)]);
+  });
+  return segs.length ? segs : null;
+}
+
+function drawMarkers(g, plotW, plotH, startSec, spanSec){
+  const anns = (S.edf && S.edf.annotations) || [];
+  if (!anns.length) return;
+  g.font = '9.5px "IBM Plex Mono", monospace';
+  g.textBaseline = 'top';
+  let lastX = -99;
+  for (const a of anns){
+    if (a.onset < startSec || a.onset > startSec + spanSec) continue;
+    const x = PAD_L + (a.onset - startSec)/spanSec*plotW;
+    g.strokeStyle = 'rgba(71,199,193,0.85)'; g.lineWidth = 1;
+    g.setLineDash([2,2]);
+    g.beginPath(); g.moveTo(x+0.5, 0); g.lineTo(x+0.5, plotH); g.stroke();
+    g.setLineDash([]);
+    if (a.duration > 0){
+      const w2 = Math.min(plotW, a.duration/spanSec*plotW);
+      g.fillStyle = 'rgba(71,199,193,0.10)';
+      g.fillRect(x, 0, w2, plotH);
+    }
+    if (x - lastX > 46){                       // labels niet over elkaar heen
+      g.fillStyle = '#47C7C1'; g.textAlign = 'left';
+      g.fillText(a.text.slice(0,14), Math.min(x+3, PAD_L+plotW-70), 3);
+      lastX = x;
+    }
+  }
+}
+
+/* ---------- topografie ----------
+ * 10-20 / 10-10 posities op de eenheidscirkel: Fpz boven, Oz onder,
+ * T7 links, T8 rechts. Genoeg voor een klinische montage; onbekende
+ * labels worden overgeslagen in plaats van geraden.
+ */
+const ELEC_POS = {
+  FP1:[-0.309,0.951], FPZ:[0,1], FP2:[0.309,0.951],
+  AF7:[-0.587,0.809], AF3:[-0.330,0.790], AFZ:[0,0.800], AF4:[0.330,0.790], AF8:[0.587,0.809],
+  F7:[-0.809,0.588], F5:[-0.700,0.640], F3:[-0.545,0.673], F1:[-0.280,0.670],
+  FZ:[0,0.667], F2:[0.280,0.670], F4:[0.545,0.673], F6:[0.700,0.640], F8:[0.809,0.588],
+  FT7:[-0.924,0.300], FC5:[-0.720,0.330], FC3:[-0.510,0.345], FC1:[-0.250,0.333],
+  FCZ:[0,0.333], FC2:[0.250,0.333], FC4:[0.510,0.345], FC6:[0.720,0.330], FT8:[0.924,0.300],
+  T7:[-1,0], C5:[-0.750,0], C3:[-0.500,0], C1:[-0.250,0], CZ:[0,0],
+  C2:[0.250,0], C4:[0.500,0], C6:[0.750,0], T8:[1,0],
+  TP7:[-0.924,-0.300], CP5:[-0.720,-0.330], CP3:[-0.510,-0.345], CP1:[-0.250,-0.333],
+  CPZ:[0,-0.333], CP2:[0.250,-0.333], CP4:[0.510,-0.345], CP6:[0.720,-0.330], TP8:[0.924,-0.300],
+  P7:[-0.809,-0.588], P5:[-0.700,-0.640], P3:[-0.545,-0.673], P1:[-0.280,-0.670],
+  PZ:[0,-0.667], P2:[0.280,-0.670], P4:[0.545,-0.673], P6:[0.700,-0.640], P8:[0.809,-0.588],
+  PO7:[-0.587,-0.809], PO3:[-0.330,-0.790], POZ:[0,-0.800], PO4:[0.330,-0.790], PO8:[0.587,-0.809],
+  O1:[-0.309,-0.951], OZ:[0,-1], O2:[0.309,-0.951]
+};
+const OLD_NAMES = {T3:'T7', T4:'T8', T5:'P7', T6:'P8'};
+
+function electrodeOf(label){
+  let n = label.toUpperCase()
+    .replace(/^EEG\s*/, '')
+    .replace(/[\s.]/g, '')
+    .replace(/-(REF|LE|AVG|A1|A2|M1|M2|CZ|AV)$/,'')
+    .replace(/-.*$/, '');
+  if (OLD_NAMES[n]) n = OLD_NAMES[n];
+  return ELEC_POS[n] ? {name:n, pos:ELEC_POS[n]} : null;
+}
+
+function drawHeadplot(canvas, pts, title){
+  const dpr = window.devicePixelRatio || 1;
+  const size = 132, pad = 12;
+  canvas.width = size*dpr; canvas.height = (size+16)*dpr;
+  canvas.style.width = size + 'px'; canvas.style.height = (size+16) + 'px';
+  const g = canvas.getContext('2d');
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,size,size+16);
+
+  const R = (size - 2*pad)/2, cx = size/2, cy = pad + R;
+  if (pts.length < 3){
+    g.fillStyle = '#3C4A4D'; g.font = '10px "IBM Plex Mono", monospace';
+    g.textAlign = 'center'; g.fillText('te weinig posities', cx, cy);
+    return;
+  }
+
+  const vals = pts.map(p => p.v);
+  const vMin = Math.min(...vals), vMax = Math.max(...vals);
+  const span = Math.max(1e-9, vMax - vMin);
+
+  // inverse-afstandsinterpolatie, geknipt op de schedelrand
+  const img = g.createImageData(Math.round(size), Math.round(size));
+  for (let py=0; py<img.height; py++){
+    for (let px=0; px<img.width; px++){
+      const x = (px - cx)/R, y = (cy - py)/R;
+      const o = (py*img.width + px)*4;
+      if (x*x + y*y > 1.02){ img.data[o+3] = 0; continue; }
+      let num = 0, den = 0, exact = null;
+      for (const p of pts){
+        const d2 = (x-p.pos[0])**2 + (y-p.pos[1])**2;
+        if (d2 < 1e-6){ exact = p.v; break; }
+        const w = 1/(d2*d2);
+        num += w*p.v; den += w;
+      }
+      const v = exact != null ? exact : num/den;
+      const [r,gg,b] = heat((v - vMin)/span);
+      img.data[o]=r; img.data[o+1]=gg; img.data[o+2]=b; img.data[o+3]=255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+
+  // schedelcontour, neus en oren
+  g.strokeStyle = 'rgba(230,236,234,0.55)'; g.lineWidth = 1.2;
+  g.beginPath(); g.arc(cx, cy, R, 0, 2*Math.PI); g.stroke();
+  g.beginPath();
+  g.moveTo(cx - R*0.13, cy - R*0.99);
+  g.lineTo(cx, cy - R*1.14);
+  g.lineTo(cx + R*0.13, cy - R*0.99);
+  g.stroke();
+  [-1, 1].forEach(sgn => {
+    g.beginPath();
+    g.ellipse(cx + sgn*R*1.02, cy, R*0.06, R*0.16, 0, 0, 2*Math.PI);
+    g.stroke();
+  });
+
+  // elektrodeposities
+  g.fillStyle = 'rgba(12,19,21,0.75)';
+  pts.forEach(p => {
+    g.beginPath();
+    g.arc(cx + p.pos[0]*R, cy - p.pos[1]*R, 1.7, 0, 2*Math.PI);
+    g.fill();
+  });
+
+  g.font = '9.5px "IBM Plex Mono", monospace';
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  g.fillStyle = '#8DA0A2';
+  g.fillText(title, cx, size + 1);
+  g.textAlign = 'left';  g.fillStyle = '#5C6E71';
+  g.fillText(vMin.toFixed(1), 1, size + 1);
+  g.textAlign = 'right';
+  g.fillText(vMax.toFixed(1), size - 1, size + 1);
+}
+
+function renderHeadplots(rows){
+  const host = el('headplots');
+  host.innerHTML = '';
+  const ok = rows.filter(r => !r.empty && electrodeOf(r.ch.label));
+  if (ok.length < 3){
+    host.innerHTML = '<div class="dim" style="padding:14px;font-family:var(--f-mono);font-size:11px">' +
+      'Te weinig herkende elektrodeposities voor een topografie ' +
+      `(${ok.length} van ${rows.length} labels herkend).</div>`;
+    return;
+  }
+  BAND_DEFS.forEach(([name, lo, hi], bi) => {
+    const wrap = document.createElement('div');
+    const c = document.createElement('canvas');
+    wrap.appendChild(c);
+    host.appendChild(wrap);
+    drawHeadplot(c, ok.map(r => ({pos: electrodeOf(r.ch.label).pos, v: r.pct[bi]})),
+                 `${name} %`);
+  });
+}
+
+/* ---------- reset en automatische start ---------- */
+function resetAnalyses(){
+  S.pdr = null; S.bands = null; S.conn = null;
+  ['pdrResult','bandResult'].forEach(id => el(id).classList.add('hidden'));
+  el('bandCsv').disabled = true;
+  el('pdrHint').textContent = 'achtergrondritme detecteren';
+  el('bandHint').textContent = 'relatief vermogen per kanaal';
+  el('connVal').textContent = 'twee kanalen nodig';
+  el('bandTable').innerHTML = '';
+  el('headplots').innerHTML = '';
+  el('pdrSummary').innerHTML = '';
+  const w = document.getElementById('pdrWarn'); if (w) w.innerHTML = '';
+  el('bandWarn').style.display = 'none';
+  // instellingen blijven staan; alleen de segmentkeuzes hangen aan dit bestand
+  ['pdrSeg','pdrSegB','bandSeg'].forEach(id => el(id).value = '');
+}
+
+const EC_PAT = /ogen\s*(dicht|toe|gesloten)|eyes?\s*closed|augen\s*zu|\bEC\b|\bOD\b/i;
+const EO_PAT = /ogen\s*open|eyes?\s*open|augen\s*auf|\bEO\b|\bOO\b/i;
+
+function findLabel(pat){
+  const anns = (S.edf && S.edf.annotations) || [];
+  const counts = new Map();
+  anns.forEach(a => { if (pat.test(a.text)) counts.set(a.text, (counts.get(a.text)||0)+1); });
+  if (!counts.size) return null;
+  return [...counts.entries()].sort((a,b) => b[1]-a[1])[0][0];
+}
+
+async function autoAnalyse(){
+  const o2 = visibleChannels().find(c => {
+    const e = electrodeOf(c.label);
+    return e && e.name === 'O2';
+  });
+  const ec = findLabel(EC_PAT), eo = findLabel(EO_PAT);
+
+  const missing = [];
+  if (!o2) missing.push('geen O2-kanaal');
+  if (!ec) missing.push('geen ogen-dicht annotatie');
+  if (!o2 || !ec){
+    el('pdrHint').textContent = `automatisch overgeslagen: ${missing.join(' en ')}`;
+    return;
+  }
+
+  S.chL = o2; S.chR = null;
+  paintSelection(); updateStartRange(); render();
+
+  el('pdrSeg').value = ec;
+  if (eo) el('pdrSegB').value = eo;
+  if (!el('pdrOn').checked){
+    el('pdrOn').checked = true;
+    el('pdrBody').classList.remove('off');
+  }
+  setSection(document.querySelector('.gate-head[data-targets^="pdrBody"]'), true);
+  await runPdr();
+  if (!eo) el('pdrHint').textContent += ' · geen ogen-open annotatie voor reactiviteit';
+}
+
+/* ---------- bandverdeling: tabel ---------- */
+function showBands(rows, opt){
+  el('bandResult').classList.remove('hidden');
+  const ok = rows.filter(r => !r.empty);
+
+  const sd = arr => {
+    if (arr.length < 2) return 0;
+    const m = arr.reduce((a,b)=>a+b,0)/arr.length;
+    return Math.sqrt(arr.reduce((a,b)=>a+(b-m)**2,0)/(arr.length-1));
+  };
+
+  let html = '<thead><tr><th></th>' +
+    BAND_DEFS.map(([n, lo, hi]) =>
+      `<th>${n}<br><span style="color:var(--ink-faint);font-size:9px">${lo}\u2013${Math.min(hi, opt.fTop)}</span></th>`).join('') +
+    '<th>exponent</th><th>kanalen</th><th>afgewezen</th></tr></thead><tbody>';
+
+  if (ok.length){
+    const means = BAND_DEFS.map((_, bi) => ok.reduce((s2, r) => s2 + r.pct[bi], 0)/ok.length);
+    const sds   = BAND_DEFS.map((_, bi) => sd(ok.map(r => r.pct[bi])));
+    const exps  = ok.map(r => r.exponent).filter(v => v != null);
+    const mExp  = exps.length ? exps.reduce((a,b)=>a+b,0)/exps.length : null;
+    const rej   = ok.reduce((s2,r) => s2 + (r.nEp ? r.nRej/r.nEp*100 : 0), 0)/ok.length;
+    const mx = Math.max(...means);
+    html += '<tr><td class="chname">gemiddeld</td>' +
+      means.map((v, bi) => {
+        const a = 0.06 + 0.44*(v/Math.max(mx,1e-9));
+        return `<td style="background:rgba(232,163,61,${a.toFixed(3)})">${v.toFixed(1)}` +
+               `<span class="dim" style="font-size:9.5px"> \u00b1${sds[bi].toFixed(1)}</span></td>`;
+      }).join('') +
+      `<td>${mExp != null ? mExp.toFixed(2) : '\u2014'}</td>` +
+      `<td class="dim">${ok.length}${rows.length > ok.length ? '/'+rows.length : ''}</td>` +
+      `<td class="${rej > 25 ? 'rej' : 'dim'}">${rej.toFixed(0)}%</td></tr>`;
+  } else {
+    html += `<tr><td colspan="${BAND_DEFS.length+4}" class="dim">geen bruikbare epochs</td></tr>`;
+  }
+  html += '</tbody>';
+  el('bandTable').innerHTML = html;
+
+  renderHeadplots(rows);
+
+  const warns = [];
+  if (S.bandSetNote) warns.push(`<span style="color:var(--ink-faint)">${S.bandSetNote}.</span>`);
+  warns.push('<span style="color:var(--ink-faint)">Spreiding is de standaarddeviatie over kanalen; de topografie eronder laat zien waar die vandaan komt. Per kanaal staat alles in de CSV.</span>');
+  if (opt.fTop > 30)
+    warns.push('Gamma bevat bij oppervlakte-EEG vrijwel altijd spieractiviteit; zet de bovengrens op 30 Hz om die bijdrage buiten de noemer te houden.');
+  const heavy = rows.filter(r => !r.empty && r.nEp && r.nRej/r.nEp > 0.25).map(r => r.ch.label);
+  if (heavy.length)
+    warns.push(`Veel afgewezen epochs op: ${heavy.join(', ')} \u2014 controleer die kanalen of verhoog de artefactgrens.`);
+  if (!opt.segLabel && S.edf.annotations && S.edf.annotations.length)
+    warns.push('Er zijn annotaties: relatieve power hangt sterk af van de toestand, dus beperk tot \u00e9\u00e9n conditie.');
+  const box = el('bandWarn');
+  box.innerHTML = warns.join('<br>');
+  box.style.display = '';
+
+  S.bands = {rows, opt};
+  el('bandCsv').disabled = false;
+}
+
+function bandsToCsv(){
+  const {rows, opt} = S.bands;
+  const head = ['kanaal', ...BAND_DEFS.map(b => `${b[0]}_pct`), 'aperiodieke_exponent',
+                'epochs_gebruikt', 'epochs_afgewezen_pct'];
+  const lines = [head.join(',')];
+  rows.forEach(r => {
+    if (r.empty){ lines.push([r.ch.label, ...Array(BAND_DEFS.length+3).fill('')].join(',')); return; }
+    lines.push([
+      `"${r.ch.label}"`,
+      ...r.pct.map(p => p.toFixed(2)),
+      r.exponent != null ? r.exponent.toFixed(3) : '',
+      r.nEp - r.nRej,
+      r.nEp ? (r.nRej/r.nEp*100).toFixed(1) : ''
+    ].join(','));
+  });
+  const meta = `# brAIn relatieve power · ${opt.segLabel || 'hele opname'} · 1-${opt.fTop} Hz` +
+               ` · epoch ${opt.epochSec}s · artefactgrens ${opt.artFactor}x · notch ${opt.notch || 'uit'}`;
+  const blob = new Blob([meta + '\n' + lines.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'brAIn_relatieve_power.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function bandNameOf(f){
+  const b = BAND_DEFS.find(([, lo, hi]) => f >= lo && f < hi);
+  return b ? b[0] : 'buiten de banden';
+}
+
+/* ---------- PDR-weergave ---------- */
+const POSTERIOR = /^(EEG\s*)?(O1|O2|Oz|P3|P4|Pz|P7|P8|T5|T6|PO[0-9z]|O[0-9])\b/i;
+
+function drawPdrStrip(res, totalSec){
+  const c = el('pdrStrip');
+  const {g,w,h} = fitCanvas(c);
+  g.fillStyle = '#0C1315'; g.fillRect(0,0,w,h);
+  const plotW = w - PAD_L - PAD_R, barH = h - 14;
+  if (plotW < 10 || !res.epochs.length) return;
+
+  for (const e of res.epochs){
+    const x = PAD_L + (e.t/totalSec)*plotW;
+    const wpx = Math.max(1, plotW/res.epochs.length*1.05);
+    g.fillStyle = e.rejected ? 'rgba(224,112,94,0.45)'
+                : e.present ? '#E8A33D'
+                : 'rgba(230,236,234,0.10)';
+    // niet-geanalyseerde tijd blijft leeg, dus segmentgaten zijn zichtbaar
+    g.fillRect(x, 0, wpx, barH);
+  }
+  g.font = '9.5px "IBM Plex Mono", monospace';
+  g.textBaseline = 'top'; g.textAlign = 'center'; g.fillStyle = '#5C6E71';
+  for (let i=0;i<=6;i++){
+    const x = PAD_L + plotW*i/6;
+    g.fillText(fmtTime(totalSec*i/6), x, barH+3);
+  }
+  drawMarkers(g, plotW, barH, 0, totalSec);
+}
+
+function showPdr(res, ch, opt){
+  const totalSec = ch.nSamples/ch.sfreq;
+  el('pdrResult').classList.remove('hidden');
+  const f = res.medianF;
+  const iqr = res.iqrF ? `${res.iqrF[0].toFixed(1)}–${res.iqrF[1].toFixed(1)}` : '—';
+  const rejPct = res.nTotal ? res.nRejected/res.nTotal*100 : 0;
+
+  const R = res.react;
+  let reactCell = '';
+  if (R && !R.insufficient){
+    const col = R.atten >= 50 ? 'var(--amber)' : R.atten >= 25 ? 'var(--ink)' : 'var(--alert)';
+    reactCell = `
+    <div class="pdr-cell">
+      <div class="k">Reactiviteit</div>
+      <div class="v" style="color:${col}">${R.atten.toFixed(0)}<small>% attenuatie</small></div>
+      <div class="note">${R.verdict} · ${R.db.toFixed(1)} dB</div>
+    </div>
+    <div class="pdr-cell">
+      <div class="k">Aanwezig A → B</div>
+      <div class="v">${R.pctA.toFixed(0)}<small>→ ${R.pctB.toFixed(0)}%</small></div>
+      <div class="note">${R.refF.toFixed(1)}±${R.half} Hz · ${R.nA}/${R.nB} epochs</div>
+    </div>`;
+  } else if (R && R.insufficient){
+    reactCell = `
+    <div class="pdr-cell">
+      <div class="k">Reactiviteit</div>
+      <div class="v" style="color:var(--ink-faint)">—</div>
+      <div class="note">te weinig epochs (${R.nA}/${R.nB})</div>
+    </div>`;
+  }
+
+  el('pdrSummary').innerHTML = `
+    <div class="pdr-cell hero">
+      <div class="k">PDR aanwezig</div>
+      <div class="v">${res.pct.toFixed(1)}<small>%</small></div>
+      <div class="note">van ${res.nAccepted} bruikbare epochs</div>
+    </div>
+    <div class="pdr-cell">
+      <div class="k">Mediane frequentie</div>
+      <div class="v">${f ? f.toFixed(1) : '—'}<small>Hz</small></div>
+      <div class="note">${f ? bandNameOf(f) + ' · ' : ''}IQR ${iqr} Hz</div>
+    </div>
+    <div class="pdr-cell">
+      <div class="k">Mediane prominentie</div>
+      <div class="v">${res.medianProm ? res.medianProm.toFixed(1) : '—'}<small>dB</small></div>
+      <div class="note">drempel ${opt.promDb.toFixed(1)} dB</div>
+    </div>
+    <div class="pdr-cell">
+      <div class="k">Afgewezen</div>
+      <div class="v">${rejPct.toFixed(1)}<small>%</small></div>
+      <div class="note">${res.nRejected} van ${res.nTotal} epochs</div>
+    </div>${reactCell}`;
+
+  const segTxt = (opt.segLabel
+    ? `"${opt.segLabel}" · ${opt.segments ? opt.segments.length : 0} segmenten`
+    : 'hele opname')
+    + (opt.segLabelB ? ` vs "${opt.segLabelB}"` : '');
+  el('pdrSpan').textContent =
+    `${ch.label} · ${opt.loSearch}–${opt.hiSearch} Hz · epoch ${opt.epochSec}s · ${segTxt}`;
+  drawPdrStrip(res, totalSec);
+
+  const warns = [];
+  if (R && R.perTrans && R.perTrans.length > 1){
+    const vals = R.perTrans.map(t => t.atten.toFixed(0) + '%').join(', ');
+    warns.push(`<span style="color:var(--ink-dim)">Per overgang: ${vals} — spreiding zegt iets over de betrouwbaarheid.</span>`);
+  }
+  if (!POSTERIOR.test(ch.label))
+    warns.push(`"${ch.label}" lijkt geen posterieur kanaal — de PDR is per definitie occipitaal/pariëtaal.`);
+  if (rejPct > 25)
+    warns.push(`${rejPct.toFixed(0)}% van de epochs afgewezen; controleer de artefactgrens.`);
+  if (f && (f < opt.loSearch+0.6 || f > opt.hiSearch-0.6))
+    warns.push(`De mediane piek ligt tegen de rand van de zoekband (${f.toFixed(1)} Hz) — verbreed die.`);
+  if (opt.segLabel && res.nTotal === 0)
+    warns.push(`Geen epochs binnen "${opt.segLabel}" — de segmenten zijn korter dan de epochlengte.`);
+  if (!opt.segLabel && S.edf.annotations && S.edf.annotations.length)
+    warns.push('Er zijn annotaties: beperk tot een ogen-dicht segment voor een klinisch zinvoller percentage.');
+  if (opt.segLabel && !opt.segLabelB && S.edf.annotations && S.edf.annotations.length)
+    warns.push('Kies een vergelijkingssegment (bijv. ogen open) om reactiviteit te bepalen — zonder attenuatietoets is dit posterieur ritme, geen volledige PDR.');
+  if (res.pct > 0 && res.pct < 5)
+    warns.push('Zeer lage score: check of dit een wakkere, ogen-dicht passage is.');
+
+  let box = document.getElementById('pdrWarn');
+  if (!box){
+    box = document.createElement('div');
+    box.id = 'pdrWarn'; box.className = 'warn';
+    el('pdrResult').appendChild(box);
+  }
+  box.innerHTML = warns.join('<br>');
+  box.style.display = warns.length ? '' : 'none';
+  S.pdr = {res, ch, opt};
+}
+
+const fmtTime = s => s >= 60
+  ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`
+  : `${s.toFixed(0)}s`;
+
+/* ---------------- render-pijplijn ---------------- */
+function scheduleRender(){
+  clearTimeout(S.pending);
+  S.pending = setTimeout(render, 140);
+}
+
+function render(){
+  if (!S.edf || !S.chL) return;
+  const status = el('status');
+  status.classList.remove('err');
+  status.textContent = 'Bezig met filteren…';
+
+  setTimeout(() => {
+    try {
+      const sfreq = S.chL.sfreq;
+      const winLen = parseFloat(el('winLen').value);
+      const start = parseFloat(el('start').value);
+      const nWin = Math.min(Math.round(winLen*sfreq), S.chL.nSamples - Math.round(start*sfreq));
+      if (nWin < sfreq*2) throw new Error('Venster valt buiten de opname.');
+
+      const lo = Math.max(0.1, parseFloat(el('lo').value) || 0.5);
+      const hi = Math.max(lo+2, parseFloat(el('hi').value) || 45);
+      const notch = parseFloat(el('notch').value);
+      const tilt = parseFloat(el('tilt').value);
+
+      const from = Math.round(start*sfreq);
+      const rawL = S.edf.read(S.chL, from, nWin);
+      const L = processSignal(rawL, sfreq, lo, hi, notch, tilt);
+      let R = null, rawR = null;
+      if (S.chR && S.chR.sfreq === sfreq){
+        rawR = S.edf.read(S.chR, from, nWin);
+        R = processSignal(rawR, sfreq, lo, hi, notch, tilt);
+      }
+
+      // ---- fasegebaseerde connectiviteit ----
+      S.conn = null;
+      const wantConn = el('connOn').checked && R;
+      if (wantConn){
+        const [cLo, cHi] = el('connBand').value.split(',').map(Number);
+        const hiC = Math.min(cHi, sfreq/2*0.9);
+        const a1 = analytic(processSignal(rawL, sfreq, cLo, hiC, notch, 0));
+        const a2 = analytic(processSignal(rawR, sfreq, cLo, hiC, notch, 0));
+        S.conn = phaseSync(a1, a2, sfreq, el('metric').value,
+                           parseFloat(el('connWin').value));
+        const m = el('metric').value.toUpperCase().replace('WPLI','wPLI');
+        el('connVal').textContent =
+          `${m} ${S.conn.mean.toFixed(3)} gemiddeld · ${cLo}–${cHi} Hz`;
+        el('connLabel').textContent = `${m} · ${S.chL.label}↔${S.chR.label}`;
+        document.querySelector('#connDir').textContent =
+          el('metric').value === 'plv' ? 'PLV kent geen richting' : 'links loopt voor ▲';
+      } else {
+        el('connVal').textContent = R ? 'uit' : 'twee kanalen nodig';
+        el('connLabel').textContent = 'fasekoppeling';
+        document.querySelector('#connDir').textContent = 'links loopt voor ▲';
+      }
+
+      drawSpectrogram(L, sfreq, Math.min(hi, sfreq/2));
+      drawWave(L, sfreq);
+      drawConn();
+      S.sfreq = sfreq;
+
+      el('mainSum').textContent =
+        `tilt +${tilt} dB/oct · ${lo}–${hi} Hz · venster ${fmtTime(winLen)}`;
+      status.textContent =
+        `${S.chL.label}${R?' + '+S.chR.label:''} · ${nWin} samples @ ${sfreq.toFixed(0)} Hz · ` +
+        `${lo}–${hi} Hz · venster ${(nWin/sfreq).toFixed(0)} s vanaf ${fmtTime(start)}`;
+    } catch(e){
+      status.classList.add('err');
+      status.textContent = 'Fout: ' + e.message;
+    }
+  }, 10);
+}
+
+/* ---------------- kanaallijst ---------------- */
+const UNSPEC = /unspec/i;
+function visibleChannels(){
+  const all = S.edf ? S.edf.channels : [];
+  return S.showAllChannels ? all : all.filter(c => !UNSPEC.test(c.label));
+}
+
+function buildChannelList(){
+  const list = el('chanList');
+  list.innerHTML = '';
+  const shown = visibleChannels();
+  shown.forEach(ch => {
+    const row = document.createElement('div');
+    row.className = 'chan';
+    row.tabIndex = 0;
+    row.innerHTML = `<span class="chan-name">${ch.label}</span>
+      <span class="chan-rate">${ch.sfreq.toFixed(0)}</span>`;
+    const pick = (e) => {
+      if (e.shiftKey && S.chL && ch !== S.chL){
+        S.chR = (S.chR === ch) ? null : ch;
+      } else {
+        S.chL = ch;
+        if (S.chR === ch) S.chR = null;
+      }
+      paintSelection();
+      updateStartRange();
+      render();
+    };
+    row.addEventListener('click', pick);
+    row.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(e); } });
+    row._ch = ch;
+    list.appendChild(row);
+  });
+
+  const nHidden = (S.edf ? S.edf.channels.length : 0) - shown.length;
+  const note = el('hiddenNote');
+  const nUnspec = S.edf ? S.edf.channels.filter(c => UNSPEC.test(c.label)).length : 0;
+  if (nUnspec){
+    note.innerHTML = `<button style="padding:4px 8px;font-size:10px">${
+      S.showAllChannels ? `verberg ${nUnspec} unspec` : `toon ${nUnspec} unspec`}</button>`;
+    note.firstChild.onclick = () => {
+      S.showAllChannels = !S.showAllChannels;
+      buildChannelList();
+    };
+  } else {
+    note.innerHTML = '';
+  }
+  el('chanCount').textContent = nHidden ? `${shown.length}/${S.edf.channels.length}` : shown.length;
+  paintSelection();
+}
+function paintSelection(){
+  [...el('chanList').children].forEach(row => {
+    row.classList.remove('sel-l','sel-r');
+    [...row.querySelectorAll('.badge')].forEach(b=>b.remove());
+    if (row._ch === S.chL){
+      row.classList.add('sel-l');
+      const b = document.createElement('span'); b.className='badge l'; b.textContent='L'; row.appendChild(b);
+    } else if (row._ch === S.chR){
+      row.classList.add('sel-r');
+      const b = document.createElement('span'); b.className='badge r'; b.textContent='R'; row.appendChild(b);
+    }
+  });
+}
+function updateStartRange(){
+  if (!S.chL) return;
+  const total = S.chL.nSamples/S.chL.sfreq;
+  const win = parseFloat(el('winLen').value);
+  const max = Math.max(0, Math.floor(total - Math.min(win, total)));
+  const s = el('start');
+  s.max = max;
+  s.step = Math.max(1, Math.round(win/20));
+  if (parseFloat(s.value) > max) s.value = max;
+  el('startVal').textContent = fmtTime(parseFloat(s.value));
+  el('startSub').textContent = `opname duurt ${fmtTime(total)}`;
+}
+
+/* ---------------- demo-signaal ---------------- */
+function makeDemo(){
+  const sfreq = 256, dur = 180, n = sfreq*dur;
+  const nfft = nextPow2(n);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  for (let i=0;i<nfft;i++){
+    let u=0; for (let k=0;k<3;k++) u += Math.random();
+    re[i] = (u-1.5)*2;
+  }
+  fft(re, im, false);
+  const df = sfreq/nfft;
+  for (let k=0;k<=nfft/2;k++){
+    const g = 1/Math.pow(Math.max(k*df,0.5), 1.2);
+    re[k]*=g; im[k]*=g;
+    if (k>0 && k<nfft/2){ re[nfft-k]*=g; im[nfft-k]*=g; }
+  }
+  fft(re, im, true);
+  const x = new Float64Array(n);
+  let sd = 0;
+  for (let i=0;i<n;i++) sd += re[i]*re[i];
+  sd = Math.sqrt(sd/n) || 1;
+  for (let i=0;i<n;i++) x[i] = re[i]/sd;
+
+  // alfa in blokken, met langzame daling van de piekfrequentie
+  const blocks = [[8,40],[62,88],[140,175]];
+  let ph = 0;
+  for (let i=0;i<n;i++){
+    const t = i/sfreq;
+    let env = 0;
+    for (const [a,b] of blocks){
+      if (t>=a && t<b){ const u=(t-a)/(b-a); env = Math.sin(Math.PI*u); }
+    }
+    ph += 2*Math.PI*(10.2 - 1.6*t/dur)/sfreq;
+    x[i] += 2.4*env*Math.sin(ph);
+  }
+  // ritmische opbouw met harmonischen, 100–125 s
+  let ph2 = 0;
+  for (let i=Math.round(100*sfreq); i<Math.round(125*sfreq); i++){
+    const u = (i - 100*sfreq)/(25*sfreq);
+    const env = Math.sqrt(Math.sin(Math.PI*u));
+    ph2 += 2*Math.PI*(3 + 3*u)/sfreq;
+    x[i] += 5.5*env*(Math.sin(ph2) + 0.45*Math.sin(2*ph2) + 0.2*Math.sin(3*ph2));
+  }
+  // spierburst 45–48 s + netstoring
+  for (let i=Math.round(45*sfreq); i<Math.round(48*sfreq); i++){
+    x[i] += 2.2*(Math.random()-0.5)*2;
+  }
+  for (let i=0;i<n;i++) x[i] += 0.6*Math.sin(2*Math.PI*50*i/sfreq);
+
+  const ch = {index:0, label:'DEMO', unit:'uV', sfreq, nSamples:n, scale:1, offset:0};
+  return {
+    channels:[ch], duration:dur, isBDF:false,
+    patient:'synthetisch', startDate:'', startTime:'',
+    read:(c, from, count) => {
+      const out = new Float64Array(count);
+      for (let k=0;k<count;k++) out[k] = x[from+k] || 0;
+      return out;
+    }
+  };
+}
+
+/* ---------------- bestandsafhandeling ---------------- */
+async function loadFile(file){
+  const status = el('status');
+  status.classList.remove('err');
+  status.textContent = `${file.name} inlezen…`;
+  try {
+    const buf = await file.arrayBuffer();
+    const edf = parseEDF(buf);
+    S.edf = edf; S.demo = false;
+    S.showAllChannels = false;
+    S.chL = edf.channels.find(c => !UNSPEC.test(c.label)) || edf.channels[0];
+    S.chR = null;
+    el('fileMeta').innerHTML =
+      `<b>${file.name}</b><br>${edf.isBDF?'BDF':'EDF'} · ${edf.channels.filter(c=>!UNSPEC.test(c.label)).length} kanalen · ${fmtTime(edf.duration)}` +
+      (edf.annotations.length ? ` · ${edf.annotations.length} annotaties` : '') +
+      (edf.startTime ? ` · start ${edf.startTime.replace(/\./g,':')}` : '');
+    resetAnalyses();
+    buildChannelList();
+    buildAnnotations();
+    updateStartRange();
+    render();
+    autoAnalyse();
+  } catch(e){
+    status.classList.add('err');
+    status.textContent = `Kan ${file.name} niet lezen: ${e.message}`;
+  }
+}
+
+/* ---------------- bindings ---------------- */
+el('pickBtn').onclick = () => el('fileInput').click();
+el('fileInput').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); };
+
+el('demoBtn').onclick = () => {
+  S.edf = makeDemo(); S.edf.annotations = []; S.demo = true;
+  S.chL = S.edf.channels[0]; S.chR = null;
+  el('fileMeta').innerHTML = '<b>demosignaal</b><br>1/f-achtergrond · alfablokken · ritmische opbouw 100–125 s · spierburst 45–48 s';
+  resetAnalyses(); buildChannelList(); buildAnnotations(); updateStartRange(); render();
+};
+
+const drop = el('drop');
+['dragenter','dragover'].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); }));
+['dragleave','drop'].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hot'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+el('tilt').oninput = e => {
+  el('tiltVal').textContent = `+${parseFloat(e.target.value).toFixed(1)} dB/oct`;
+  scheduleRender();
+};
+el('start').oninput = e => { el('startVal').textContent = fmtTime(parseFloat(e.target.value)); scheduleRender(); };
+el('winLen').onchange = () => { updateStartRange(); render(); };
+el('connOn').onchange = e => {
+  el('connBody').classList.toggle('off', !e.target.checked);
+  render();
+};
+el('metric').onchange = render;
+el('connBand').onchange = render;
+el('connWin').oninput = e => {
+  el('connWinVal').textContent = parseFloat(e.target.value).toFixed(1) + ' s';
+  scheduleRender();
+};
+
+el('notch').onchange = scheduleRender;
+el('lo').onchange = scheduleRender;
+el('hi').onchange = scheduleRender;
+
+/* ---------- PDR ---------- */
+el('pdrOn').onchange = e => {
+  el('pdrBody').classList.toggle('off', !e.target.checked);
+  if (!e.target.checked) el('pdrResult').classList.add('hidden');
+};
+el('prom').oninput   = e => el('promVal').textContent  = parseFloat(e.target.value).toFixed(1) + ' dB';
+el('rhy').oninput    = e => el('rhyVal').textContent   = parseFloat(e.target.value).toFixed(2);
+el('epoch').oninput  = e => el('epochVal').textContent = e.target.value + ' s';
+el('art').oninput    = e => el('artVal').textContent   = e.target.value + '×';
+
+async function runPdr(){
+  if (!S.chL) return;
+  const btn = el('pdrRun');
+  btn.disabled = true;
+  const opt = {
+    loSearch: Math.max(2, parseFloat(el('pdrLo').value) || 6),
+    hiSearch: Math.max(4, parseFloat(el('pdrHi').value) || 14),
+    promDb: parseFloat(el('prom').value),
+    rhyMin: parseFloat(el('rhy').value),
+    epochSec: parseFloat(el('epoch').value),
+    hopSec: parseFloat(el('epoch').value)/2,
+    artFactor: parseFloat(el('art').value),
+    notch: parseFloat(el('notch').value),
+    segments: segmentsFor(el('pdrSeg').value),
+    segLabel: el('pdrSeg').value,
+    segmentsB: segmentsFor(el('pdrSegB').value),
+    segLabelB: el('pdrSegB').value
+  };
+  try {
+    const res = await analysePDR(S.chL, opt, p => {
+      btn.textContent = `Bezig ${(p*100).toFixed(0)}%`;
+    });
+    showPdr(res, S.chL, opt);
+    el('pdrHint').textContent = `${res.pct.toFixed(1)}% · ${S.chL.label}` +
+      (res.react && !res.react.insufficient
+        ? ` · reactiviteit ${res.react.atten.toFixed(0)}%` : '');
+  } catch(err){
+    el('status').classList.add('err');
+    el('status').textContent = 'PDR-analyse mislukt: ' + err.message;
+  }
+  btn.textContent = 'Analyseer';
+  btn.disabled = false;
+}
+el('pdrRun').onclick = runPdr;
+
+/* ---------- bandverdeling ---------- */
+el('bandOn').onchange = e => {
+  el('bandBody').classList.toggle('off', !e.target.checked);
+  if (!e.target.checked) el('bandResult').classList.add('hidden');
+};
+el('bandTop').oninput   = e => el('bandTopVal').textContent   = e.target.value + ' Hz';
+el('bandEpoch').oninput = e => el('bandEpochVal').textContent = e.target.value + ' s';
+el('bandArt').oninput   = e => el('bandArtVal').textContent   = e.target.value + '×';
+el('bandCsv').onclick   = () => { if (S.bands) bandsToCsv(); };
+
+el('bandRun').onclick = async () => {
+  const all = visibleChannels();
+  // tabel en topografie moeten over dezelfde kanalen gaan: bij een herkenbare
+  // montage zijn dat de echte elektroden, zodat ECG/EMG het gemiddelde niet vervuilt
+  const elec = all.filter(c => electrodeOf(c.label));
+  const chans = elec.length >= 3 ? elec : all;
+  if (!chans.length) return;
+  S.bandSetNote = elec.length >= 3 && elec.length < all.length
+    ? `${all.length - elec.length} niet-elektrodekanaal(en) buiten beschouwing gelaten`
+    : null;
+  const btn = el('bandRun');
+  btn.disabled = true;
+  const opt = {
+    fTop: parseFloat(el('bandTop').value),
+    epochSec: parseFloat(el('bandEpoch').value),
+    artFactor: parseFloat(el('bandArt').value),
+    notch: parseFloat(el('notch').value),
+    segments: segmentsFor(el('bandSeg').value),
+    segLabel: el('bandSeg').value
+  };
+  try {
+    const rows = await analyseBands(chans, opt, p => {
+      btn.textContent = `Bezig ${(p*100).toFixed(0)}%`;
+    });
+    showBands(rows, opt);
+    const ok = rows.filter(r => !r.empty);
+    const meanAlpha = ok.length ? ok.reduce((s,r)=>s+r.pct[2],0)/ok.length : 0;
+    el('bandHint').textContent =
+      `${ok.length} kanalen · alfa ${meanAlpha.toFixed(1)}% gemiddeld`;
+  } catch(err){
+    el('status').classList.add('err');
+    el('status').textContent = 'Relatieve power mislukt: ' + err.message;
+  }
+  btn.textContent = 'Analyseer alle kanalen';
+  btn.disabled = false;
+};
+
+/* ---------- in- en uitklappen ---------- */
+function setSection(head, open){
+  head.classList.toggle('open', open);
+  head.dataset.targets.split(',').forEach(id => {
+    const t = el(id.trim());
+    if (t) t.classList.toggle('collapsed', !open);
+  });
+}
+document.querySelectorAll('.gate-head[data-targets]').forEach(head => {
+  const toggle = () => setSection(head, !head.classList.contains('open'));
+  head.addEventListener('click', e => {
+    if (e.target.closest('.switch')) return;      // de schakelaar zelf klapt niet
+    toggle();
+  });
+  head.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+  });
+});
+['connOn','pdrOn','bandOn'].forEach(id => {
+  el(id).addEventListener('change', e => {
+    if (e.target.checked) setSection(e.target.closest('.gate-head'), true);
+  });
+});
+
+let ro;
+if (window.ResizeObserver){
+  ro = new ResizeObserver(() => scheduleRender());
+  ro.observe(el('spec').parentElement);
+}
+</script>
