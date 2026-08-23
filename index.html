@@ -192,6 +192,13 @@ canvas{display:block;width:100%;cursor:crosshair}
 .verdict-text .caveat{
   display:block;margin-top:10px;font-size:11.5px;color:var(--ink-faint);line-height:1.55;
 }
+.ddwrap{padding:12px 14px 14px;background:var(--panel)}
+.ddrow{display:grid;grid-template-columns:150px 1fr 42px 74px;gap:10px;align-items:center;margin-bottom:7px}
+.ddname{font-family:var(--f-mono);font-size:11.5px;color:var(--ink)}
+.ddbar{height:13px;background:var(--panel-2);border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.ddbar div{height:100%;background:linear-gradient(90deg,var(--teal-dim),var(--amber))}
+.ddpct{font-family:var(--f-mono);font-size:12px;color:var(--ink);text-align:right}
+.ddprior{font-family:var(--f-mono);font-size:9.5px;color:var(--ink-faint)}
 .tablewrap{overflow-x:auto;border-top:1px solid var(--rule-soft)}
 .btab{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:11.5px}
 .btab th{
@@ -316,7 +323,7 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
 <div class="wrap">
   <div class="masthead">
     <div>
-      <h1 class="title">br<span class="aud">AI</span>n</h1>
+      <h1 class="title">Brain<span class="aud">Vibes</span></h1>
       <div class="tagline">EEG-analyse · alles blijft lokaal in je browser</div>
     </div>
     <div class="meta" id="fileMeta">geen opname geladen</div>
@@ -496,16 +503,68 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
         <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
           <button class="primary" id="bandRun">Analyseer alle kanalen</button>
         </div>
-        <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
-          <button id="bandCsv" disabled>Download CSV</button>
-        </div>
+
       </div>
       <div id="bandResult" class="hidden collapsed">
         <div class="tablewrap"><table class="btab" id="bandTable"></table></div>
         <div class="warn" id="bandWarn" style="display:none"></div>
       </div>
 
-      <div class="gate-head" data-targets="normBody,normMap,normResult,normPlot,verdictBox" tabindex="0">
+      <div class="gate-head" data-targets="firdaBody,firdaResult" tabindex="0">
+        <label class="switch"><input type="checkbox" id="firdaOn" checked><span>Focale afwijkingen</span></label>
+        <span class="right"><span class="duty" id="firdaHint">FIRDA, temporale theta, lambda</span><span class="chev">▾</span></span>
+      </div>
+      <div class="controls gate-body off collapsed" id="firdaBody">
+        <div class="ctl">
+          <label>Ritmiciteit <span class="val" id="firdaRhyVal">0.30</span></label>
+          <input type="range" id="firdaRhy" min="0.1" max="0.7" step="0.05" value="0.30">
+          <div class="sub">autocorrelatie in 1,5–3,5 Hz</div>
+        </div>
+        <div class="ctl">
+          <label>Frontaal/posterieur <span class="val" id="firdaRatioVal">1.8×</span></label>
+          <input type="range" id="firdaRatio" min="1.2" max="4" step="0.1" value="1.8">
+          <div class="sub">amplitudeverhouding</div>
+        </div>
+        <div class="ctl">
+          <label>Epochlengte <span class="val" id="firdaEpochVal">3 s</span></label>
+          <input type="range" id="firdaEpoch" min="2" max="6" step="1" value="3">
+          <div class="sub">bursts duren vaak enkele seconden</div>
+        </div>
+        <div class="ctl">
+          <label>Temporale asymmetrie <span class="val" id="tempAsymVal">25%</span></label>
+          <input type="range" id="tempAsym" min="10" max="60" step="5" value="25">
+          <div class="sub">links vs rechts, 4–8 Hz</div>
+        </div>
+        <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
+          <button class="primary" id="firdaRun">Analyseer focaal</button>
+        </div>
+      </div>
+      <div id="firdaResult" class="hidden collapsed">
+        <div id="firdaTable"></div>
+        <div class="warn" id="firdaNote"></div>
+        <div id="tempTable"></div>
+        <div class="warn" id="tempNote"></div>
+        <div class="warn" id="lambdaNote"></div>
+        <div class="warn" id="annScanNote"></div>
+      </div>
+
+      <div class="gate-head" data-targets="driveBody,driveResult" tabindex="0">
+        <label class="switch"><input type="checkbox" id="driveOn"><span>Fotostimulatie</span></label>
+        <span class="right"><span class="duty" id="driveHint">respons op flitsfrequenties</span><span class="chev">▾</span></span>
+      </div>
+      <div class="controls gate-body off collapsed" id="driveBody">
+        <div class="ctl" style="display:flex;flex-direction:column;justify-content:flex-end">
+          <button class="primary" id="driveRun">Analyseer driving</button>
+          <div class="sub">gebruikt de flitsblokken uit de annotaties</div>
+        </div>
+      </div>
+      <div id="driveResult" class="hidden collapsed">
+        <div id="driveTable"></div>
+        <div id="drivePlot" style="padding:12px 14px 4px"></div>
+        <div class="warn" id="driveNote"></div>
+      </div>
+
+      <div class="gate-head" data-targets="normBody,normMap,normResult,normPlot,verdictBox,ddBox" tabindex="0">
         <label class="switch"><input type="checkbox" id="normOn"><span>Normatieve vergelijking</span></label>
         <span class="right"><span class="duty" id="normHint">geen referentiebestand geladen</span><span class="chev">▾</span></span>
       </div>
@@ -540,6 +599,11 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
           <div class="sub">smaller = beter gematcht, minder n</div>
         </div>
         <div class="ctl">
+          <label>Plaatjesscore (0–12)</label>
+          <input type="number" id="picScore" min="0" max="12" step="1" placeholder="optioneel">
+          <div class="sub">klinische status; hoger = beter</div>
+        </div>
+        <div class="ctl">
           <label>Geslacht</label>
           <select id="normSex">
             <option value="">niet matchen</option>
@@ -564,6 +628,7 @@ select:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--te
         </div>
         <div class="verdict-text" id="verdictText"></div>
       </div>
+      <div id="ddBox" class="collapsed hidden"></div>
 
       <div class="gate-head" data-targets="connBody,matrixResult" tabindex="0">
         <label class="switch"><input type="checkbox" id="connOn"><span>Connectiviteit</span></label>
@@ -1102,7 +1167,11 @@ function computeReactivity(res, opt){
   if (!(pA > 0)) return {insufficient:true, nA:A.length, nB:B.length};
 
   const ratio = pB/pA;
-  const atten = (1 - ratio)*100;
+  // attenuatie is per definitie een afname; een toename bij oogopenen betekent
+  // geen negatieve reactiviteit maar géén reactiviteit
+  const rawAtten = (1 - ratio)*100;
+  const atten = Math.max(0, rawAtten);
+  const paradox = rawAtten < -10;
   const db = 10*Math.log10(Math.max(ratio, 1e-9));
 
   // per overgang: elk A-segment tegen het eerstvolgende B-segment
@@ -1114,11 +1183,11 @@ function computeReactivity(res, opt){
     const eb = B.filter(e => e.t >= sb[0] && e.t < sb[1]);
     if (ea.length < 2 || eb.length < 2) return;
     const a = med(ea), b = med(eb);
-    if (a > 0) perTrans.push({at: sb[0], atten: (1 - b/a)*100});
+    if (a > 0) perTrans.push({at: sb[0], atten: Math.max(0, (1 - b/a)*100)});
   });
 
   return {
-    refF, half, pA, pB, ratio, atten, db, perTrans,
+    refF, half, pA, pB, ratio, atten, rawAtten, paradox, db, perTrans,
     nA: A.length, nB: B.length,
     pctA: A.length ? A.filter(e=>e.present).length/A.length*100 : 0,
     pctB: B.length ? B.filter(e=>e.present).length/B.length*100 : 0,
@@ -1406,6 +1475,872 @@ function subtractIntervals(base, minus){
 
 const inExcluded = (t0, t1, ex) => ex && ex.some(v => t0 < v[1] && t1 > v[0]);
 
+/* ==================== FIRDA ==================================
+ * Frontale intermitterende ritmische delta-activiteit.
+ *
+ * De vier eisen komen uit de naam zelf, en ze moeten alle vier gelden —
+ * dat is wat FIRDA onderscheidt van de veel vaker voorkomende trage
+ * achtergrond en van oogbewegingsartefact:
+ *
+ *  RITMISCH  — autocorrelatie op één en twee cycluslengtes in 1,5-3,5 Hz.
+ *              Losse trage golven halen dit niet.
+ *  FRONTAAL  — amplitude frontaal duidelijk hoger dan posterieur. Een
+ *              diffuus trage achtergrond is overal traag en valt hier af.
+ *  INTERMITTEREND — burstvormig: aanwezig in een minderheid van de epochs.
+ *              Is het er continu, dan is het achtergrondvertraging.
+ *  GEEN OOGARTEFACT — hier zit de moeilijkheid. Fp1/Fp2 zijn bij FIRDA
+ *              ÓÓK in fase, dus fasecorrelatie scheidt de twee niet. Wat wel
+ *              onderscheidt: knipperartefact is veel sterker op Fp dan op
+ *              F3/F4 (het is een lokale dipool bij het oog) en zit lager in
+ *              frequentie, terwijl FIRDA over de hele frontale regio loopt.
+ *              Daarnaast blijven horizontale oogbewegingen herkenbaar aan
+ *              antifase op F7/F8.
+ */
+const FIRDA_LO = 1.5, FIRDA_HI = 3.5;
+
+function firdaChans(){
+  const g = names => names.map(n => visibleChannels().find(c => {
+    const e = electrodeOf(c.label); return e && e.name === n;
+  })).filter(Boolean);
+  return {
+    front: g(['F3','FZ','F4','F7','F8']),
+    fp: g(['FP1','FP2']),
+    lat: g(['F7','F8']),
+    post: g(['O1','O2','P3','P4','PZ'])
+  };
+}
+
+async function detectFirda(opt, onProgress){
+  const C = firdaChans();
+  if (C.front.length < 2 || !C.post.length)
+    return {none: true, reason: 'frontale of posterieure kanalen ontbreken'};
+  const sfreq = C.front[0].sfreq;
+  const N = Math.round(opt.epochSec*sfreq);
+  const nTot = Math.min(...[...C.front, ...C.post].map(c => c.nSamples));
+  const chunk = Math.round(120*sfreq);
+
+  const ep = [];
+  for (let base=0; base+N<=nTot; base+=chunk){
+    const take = Math.min(chunk, nTot - base);
+    if (take < N) break;
+    const read = c => S.edf.read(c, base, take);
+    const fRaw = C.front.map(read);
+    const pRaw = C.post.map(read);
+    const fBand = fRaw.map(x => processSignal(x, sfreq, FIRDA_LO, FIRDA_HI, opt.notch, 0));
+    const pBand = pRaw.map(x => processSignal(x, sfreq, FIRDA_LO, FIRDA_HI, opt.notch, 0));
+    const fpBand = C.fp.length === 2
+      ? C.fp.map(c => processSignal(read(c), sfreq, FIRDA_LO, FIRDA_HI, opt.notch, 0)) : null;
+    const fpSlow = C.fp.length === 2
+      ? C.fp.map(c => processSignal(read(c), sfreq, 0.3, 1.5, 0, 0)) : null;
+    // middenfrontaal als vergelijking: knipperen is daar veel zwakker
+    const midIdx = C.front.map((c, i) => ({i, n: (electrodeOf(c.label)||{}).name}))
+      .filter(o => ['F3','FZ','F4'].includes(o.n)).map(o => o.i);
+    const latBand = C.lat.length === 2
+      ? C.lat.map(c => processSignal(read(c), sfreq, 0.2, 1.0, 0, 0)) : null;
+
+    for (let off=0; off+N<=take; off+=N){
+      const t0 = (base+off)/sfreq;
+      const aF = fBand.map(x => rms(x, off, N));
+      const aP = pBand.map(x => rms(x, off, N));
+      const mF = aF.reduce((a,b)=>a+b,0)/aF.length;
+      const mP = aP.reduce((a,b)=>a+b,0)/aP.length;
+
+      // ritmiciteit op de dominante frequentie binnen de deltaband
+      let bestRhy = 0, bestF = 0, bestCh = 0;
+      fBand.forEach((x, ci) => {
+        for (let f=FIRDA_LO; f<=FIRDA_HI; f+=0.25){
+          const r = rhythmicity(x, off, N, sfreq, f);
+          if (r > bestRhy){ bestRhy = r; bestF = f; bestCh = ci; }
+        }
+      });
+
+      let fpCorr = null, latCorr = null, fpVsMid = null, slowRatio = null;
+      if (fpBand) fpCorr = corrCoef(fpBand[0], fpBand[1], off, N);
+      if (latBand) latCorr = corrCoef(latBand[0], latBand[1], off, N);
+      if (fpBand && midIdx.length){
+        const aFp = fpBand.map(x => rms(x, off, N)).reduce((a,b)=>a+b,0)/2;
+        const aMid = midIdx.map(i => rms(fBand[i], off, N)).reduce((a,b)=>a+b,0)/midIdx.length;
+        fpVsMid = aMid > 0 ? aFp/aMid : null;
+      }
+      if (fpSlow && fpBand){
+        const aSlow = fpSlow.map(x => rms(x, off, N)).reduce((a,b)=>a+b,0)/2;
+        const aDelta = fpBand.map(x => rms(x, off, N)).reduce((a,b)=>a+b,0)/2;
+        slowRatio = aDelta > 0 ? aSlow/aDelta : null;
+      }
+
+      ep.push({
+        t: t0, dur: opt.epochSec,
+        ampF: mF, ampP: mP, ratio: mP > 0 ? mF/mP : 0,
+        rhy: bestRhy, f: bestF,
+        chan: (electrodeOf(C.front[bestCh].label) || {}).name,
+        fpCorr, latCorr, fpVsMid, slowRatio
+      });
+    }
+    if (onProgress) onProgress(Math.min(1, (base+chunk)/nTot));
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (ep.length < 6) return {none: true, reason: 'te weinig epochs'};
+
+  const q = (arr, p) => { const v=[...arr].sort((a,b)=>a-b); return v[Math.floor(v.length*p)] || 0; };
+  const ampRef = q(ep.map(e => e.ampF), 0.5);
+
+  ep.forEach(e => {
+    e.isRhythmic = e.rhy >= opt.rhyMin;
+    e.isFrontal  = e.ratio >= opt.ratioMin;
+    e.isBurst    = ampRef > 0 && e.ampF > 1.6*ampRef;
+    // knipperen: sterk op Fp maar niet op F3/Fz/F4, en met veel energie
+    // onder 1,5 Hz. FIRDA loopt juist door tot F3/Fz/F4 en zit ín de band.
+    e.isEye = (e.fpVsMid != null && e.fpVsMid > 2.2) ||
+              (e.slowRatio != null && e.slowRatio > 1.8) ||
+              (e.latCorr != null && e.latCorr < -0.4);
+    e.firda = e.isRhythmic && e.isFrontal && e.isBurst && !e.isEye;
+  });
+
+  const n = ep.length;
+  const hits = ep.filter(e => e.firda);
+  const pct = hits.length/n*100;
+  // Continu frontaal traag ritme is GEEN FIRDA maar wel een bevinding. Het
+  // valt buiten de bursttoets (er is geen amplitudepiek als alles verhoogd
+  // is), dus apart tellen: ritmisch en frontaal zonder oogartefact.
+  const steady = ep.filter(e => e.isRhythmic && e.isFrontal && !e.isEye);
+  const pctSteady = steady.length/n*100;
+  const continu = pctSteady > 60;
+  const fs = hits.map(e => e.f).sort((a,b)=>a-b);
+  const runs = [];
+  hits.forEach(e => {
+    const last = runs[runs.length-1];
+    if (last && Math.abs(last.end - e.t) < 0.01) last.end = e.t + e.dur;
+    else runs.push({start: e.t, end: e.t + e.dur});
+  });
+
+  return {
+    epochs: ep, n, nHits: hits.length, pct, runs, continu, pctSteady,
+    medF: fs.length ? fs[fs.length>>1] : null,
+    medRatio: hits.length ? q(hits.map(e => e.ratio), 0.5) : null,
+    nEye: ep.filter(e => e.isEye).length,
+    nRhythmic: ep.filter(e => e.isRhythmic).length,
+    nFrontal: ep.filter(e => e.isFrontal).length,
+    chans: {front: C.front.map(c => (electrodeOf(c.label)||{}).name).join('/'),
+            post: C.post.map(c => (electrodeOf(c.label)||{}).name).join('/')},
+    hasEyeCheck: !!(C.fp.length === 2 || C.lat.length === 2),
+    present: pct >= 2 && !continu
+  };
+}
+
+
+function showTemporal(res){
+  const box = el('tempNote'), tab = el('tempTable');
+  if (res.none){
+    tab.innerHTML = '';
+    box.innerHTML = `<span style="color:var(--ink-faint)">Temporale theta niet beoordeeld: ${res.reason}.</span>`;
+    S.temporal = null; return;
+  }
+  const col = res.present ? (res.pct >= 15 ? 'var(--alert)' : 'var(--amber)') : 'var(--ink)';
+  const cel = (k, v, note, c) =>
+    `<div class="pdr-cell"><div class="k">${k}</div><div class="v"${c ? ` style="color:${c}"` : ''}>${v}</div>` +
+    `<div class="note">${note}</div></div>`;
+  tab.innerHTML = '<div class="pdr-summary">' +
+    cel('Temporale theta', res.pct.toFixed(1) + '<small>%</small>',
+        `${res.nHits} van ${res.n} epochs`, col) +
+    cel('Zijde', res.zijde || '—',
+        res.hitAsym != null ? `asymmetrie ${res.hitAsym.toFixed(0)}%` : 'geen overwicht') +
+    cel('Mediane asymmetrie', (res.medAsym >= 0 ? '+' : '') + res.medAsym.toFixed(0) + '<small>%</small>',
+        `${res.chans.L} vs ${res.chans.R}`) +
+    cel('T.o.v. overige', res.medOver.toFixed(2) + '<small>×</small>', 'thetamamplitude') +
+    '</div>';
+  const n = [];
+  if (res.present)
+    n.push(`Temporale theta met overwicht ${res.zijde} in ${res.pct.toFixed(0)}% van de epochs ` +
+      `(${res.runs.length} episoden).`);
+  else n.push('Geen duidelijk asymmetrische temporale theta.');
+  n.push('<span style="color:var(--ink-faint)">Gemeten buiten de doezelepochs, want temporale theta bij ' +
+    'doezelen is normaal. Ook bij ouderen komt lichte temporale theta zonder pathologie voor; de ' +
+    'asymmetrie is daarom de eigenlijke bevinding, niet de aanwezigheid.</span>');
+  box.innerHTML = n.join('<br>');
+  S.temporal = res;
+}
+
+function showLambda(res){
+  const box = el('lambdaNote');
+  if (res.none){
+    box.innerHTML = `<span style="color:var(--ink-faint)">Lambda niet beoordeeld: ${res.reason}.</span>`;
+    S.lambda = null; return;
+  }
+  box.innerHTML = res.present
+    ? `<span style="color:var(--teal)">Mogelijk lambda op ${res.ch}: theta bij ogen open ` +
+      `${res.thetaRatio.toFixed(2)}× die bij ogen dicht, terwijl alfa juist onderdrukt is ` +
+      `(${res.alphaRatio.toFixed(2)}×). Fysiologisch, maar kan bij visuele beoordeling voor scherpe ` +
+      'golven worden aangezien.</span>'
+    : `<span style="color:var(--ink-faint)">Geen aanwijzing voor lambda (theta bij ogen open ` +
+      `${res.thetaRatio.toFixed(2)}×, alfa ${res.alphaRatio.toFixed(2)}×).</span>`;
+  S.lambda = res;
+}
+
+function showAnnScan(){
+  const found = scanAnnotations();
+  const box = el('annScanNote');
+  S.annScan = found;
+  if (!found.length){
+    box.innerHTML = '<span style="color:var(--ink-faint)">Geen annotaties met verwijzingen naar focale of ' +
+      'epileptiforme bevindingen.</span>';
+    return;
+  }
+  box.innerHTML = '<span style="color:var(--amber)">In de annotaties genoteerd: ' +
+    found.map(f => `${f.label} (${f.n}×: ${f.voorbeelden.map(v => '"' + v.replace(/[<>&"]/g,'') + '"').join(', ')})`).join('; ') +
+    '.</span><br><span style="color:var(--ink-faint)">Dit is wat de laborant heeft opgeschreven, ' +
+    'letterlijk overgenomen en niet geïnterpreteerd. BrainVibes beoordeelt zelf geen epileptiforme activiteit.</span>';
+}
+
+function updateFocalHint(){
+  const p = [];
+  if (S.firda && S.firda.present) p.push(`FIRDA ${S.firda.pct.toFixed(0)}%`);
+  else if (S.firda && S.firda.continu) p.push('continu frontaal traag');
+  if (S.temporal && S.temporal.present) p.push(`temporale theta ${S.temporal.zijde}`);
+  if (S.lambda && S.lambda.present) p.push('lambda');
+  if (S.annScan && S.annScan.length) p.push(`${S.annScan.length} annotatiebevinding(en)`);
+  el('firdaHint').textContent = p.length ? p.join(' · ') : 'geen focale bevindingen';
+}
+
+function showFirda(res){
+  const box = el('firdaResult');
+  box.classList.remove('hidden');
+  if (res.none){
+    el('firdaTable').innerHTML = '';
+    el('firdaNote').innerHTML = `<span style="color:var(--ink-faint)">Geen analyse mogelijk: ${res.reason}.</span>`;
+    el('firdaHint').textContent = res.reason;
+    return;
+  }
+
+  const cel = (k, v, note, col) =>
+    `<div class="pdr-cell"><div class="k">${k}</div>` +
+    `<div class="v"${col ? ` style="color:${col}"` : ''}>${v}</div>` +
+    `<div class="note">${note}</div></div>`;
+
+  const col = res.present ? (res.pct >= 10 ? 'var(--alert)' : 'var(--amber)') : 'var(--ink)';
+  el('firdaTable').innerHTML = '<div class="pdr-summary">' +
+    cel('FIRDA-epochs', res.pct.toFixed(1) + '<small>%</small>',
+        `${res.nHits} van ${res.n} epochs` +
+        (res.pctSteady > res.pct + 5 ? ` · ${res.pctSteady.toFixed(0)}% frontaal traag totaal` : ''), col) +
+    cel('Frequentie', res.medF != null ? res.medF.toFixed(2) + '<small> Hz</small>' : '—',
+        'mediaan van de bursts') +
+    cel('Frontaal/posterieur', res.medRatio != null ? res.medRatio.toFixed(1) + '<small>×</small>' : '—',
+        `${res.chans.front} vs ${res.chans.post}`) +
+    cel('Bursts', String(res.runs.length),
+        res.runs.length ? `langste ${Math.max(...res.runs.map(r => r.end - r.start)).toFixed(0)} s` : '—') +
+    '</div>';
+
+  const notes = [];
+  if (res.continu){
+    notes.push('<span style="color:var(--amber)">Frontaal ritmisch traag in ' +
+      `${res.pctSteady.toFixed(0)}% van de epochs, dus vrijwel continu. Dat is per definitie geen FIRDA ` +
+      '— dat patroon is intermitterend — maar past bij aanhoudende frontale vertraging.</span>');
+  } else if (res.present){
+    notes.push(`Ritmische frontale delta rond ${res.medF.toFixed(1)} Hz in ${res.runs.length} episoden, ` +
+      `frontaal ${res.medRatio.toFixed(1)}× de posterieure amplitude.`);
+  } else {
+    notes.push('Geen FIRDA-patroon gevonden.');
+  }
+  notes.push(`Per criterium: ritmisch in ${res.nRhythmic}, frontaal overwegend in ${res.nFrontal}, ` +
+    `als oogartefact verworpen ${res.nEye} van ${res.n} epochs.`);
+  if (!res.hasEyeCheck)
+    notes.push('<span style="color:var(--alert)">Fp1/Fp2 en F7/F8 ontbreken: oogbewegingsartefact kon niet worden uitgesloten. ' +
+      'Beoordeel elke bevinding visueel.</span>');
+  notes.push('<span style="color:var(--ink-faint)">Alle vier de eisen moeten gelden: ritmisch in 1,5–3,5 Hz, ' +
+    'frontaal overwegend, burstvormig, en niet verklaard door oogbewegingen. ' +
+    'Dit is een aanwijzing voor visuele beoordeling, geen vaststelling — FIRDA is een visueel gedefinieerd ' +
+    'patroon en de klinische betekenis hangt af van de context.</span>');
+  el('firdaNote').innerHTML = notes.join('<br>');
+  el('firdaHint').textContent = res.present
+    ? `${res.pct.toFixed(1)}% · ${res.medF.toFixed(1)} Hz · ${res.runs.length} episoden`
+    : res.continu ? `continu frontaal traag (${res.pctSteady.toFixed(0)}%), geen FIRDA` : 'geen FIRDA';
+  S.firda = res;
+}
+
+/* ==================== overige focale bevindingen =============
+ * Drie aanvullingen op FIRDA, elk met een eigen valkuil:
+ *
+ *  TEMPORALE THETA — theta die links/rechts asymmetrisch is en boven het
+ *    eigen frontale en posterieure niveau uitkomt. De valkuil is dat
+ *    temporale theta bij doezelen normaal is en bij ouderen ook zonder
+ *    pathologie voorkomt; er wordt daarom alleen buiten doezelepochs
+ *    gemeten en de asymmetrie is de eigenlijke bevinding.
+ *
+ *  LAMBDA — scherpe occipitale golven bij ogen open, gebonden aan
+ *    saccades tijdens kijken. Fysiologisch, maar wel het vermelden waard
+ *    omdat het bij visuele beoordeling met scherpe golven verward kan
+ *    worden. Herkenning: verhoogde 4-8 Hz occipitaal JUIST tijdens ogen
+ *    open, terwijl alfa dan onderdrukt is.
+ *
+ *  ANNOTATIES — de laborant ziet meer dan dit programma. Een scan op
+ *    trefwoorden maakt zichtbaar wat er al genoteerd is, zonder die
+ *    tekst te interpreteren.
+ */
+const FOCAL_ANN = [
+  {key:'epileptiform', pat:/spike|piek(en)?golf|scherpe?\s*golv|sharp|epilep|polyspike|SW-?complex|ontlading|paroxysm/i,
+   label:'epileptiforme activiteit'},
+  {key:'focaal', pat:/focaal|focale|links\s*tempor|rechts\s*tempor|lateralis|regionaal|asymmetr/i,
+   label:'focale of asymmetrische bevinding'},
+  {key:'firda', pat:/\bFIRDA\b|\bIRDA\b|ritmische?\s*delta|delta\s*trein/i,
+   label:'ritmische delta'},
+  {key:'triphasic', pat:/trifasisch|triphasic/i, label:'trifasische golven'},
+  {key:'burst', pat:/burst|suppressie|suppression/i, label:'burst-suppressie'},
+  {key:'hv', pat:/hyperventilat|\bHV\b/i, label:'hyperventilatie'},
+  {key:'aanval', pat:/aanval|seizure|status|klinisch\s*event/i, label:'klinisch event'}
+];
+
+function scanAnnotations(){
+  const anns = (S.edf && S.edf.annotations) || [];
+  const found = [];
+  FOCAL_ANN.forEach(f => {
+    const hits = anns.filter(a => f.pat.test(a.text));
+    if (hits.length) found.push({
+      label: f.label, n: hits.length,
+      voorbeelden: [...new Set(hits.map(a => a.text))].slice(0, 3),
+      tijden: hits.slice(0, 5).map(a => a.onset)
+    });
+  });
+  return found;
+}
+
+async function detectTemporalTheta(opt, onProgress){
+  const g = names => names.map(n => visibleChannels().find(c => {
+    const e = electrodeOf(c.label); return e && e.name === n;
+  })).filter(Boolean);
+  const L = g(['T7','P7']), R = g(['T8','P8']);
+  const ref = g(['F3','FZ','F4','C3','CZ','C4','O1','O2','PZ']);
+  if (!L.length || !R.length || ref.length < 3)
+    return {none: true, reason: 'temporale of referentiekanalen ontbreken'};
+
+  const sfreq = L[0].sfreq;
+  const N = Math.round(opt.epochSec*sfreq);
+  const nTot = Math.min(...[...L, ...R, ...ref].map(c => c.nSamples));
+  const chunk = Math.round(120*sfreq);
+  const ex = S.drowsy ? S.drowsy.intervals : null;
+
+  const ep = [];
+  for (let base=0; base+N<=nTot; base+=chunk){
+    const take = Math.min(chunk, nTot - base);
+    if (take < N) break;
+    const th = c => processSignal(S.edf.read(c, base, take), sfreq, 4, 8, opt.notch, 0);
+    const bl = L.map(th), bR = R.map(th), bRef = ref.map(th);
+    for (let off=0; off+N<=take; off+=N){
+      const t0 = (base+off)/sfreq;
+      if (inExcluded(t0, t0 + opt.epochSec, ex)) continue;
+      const mL = bl.map(x => rms(x, off, N)).reduce((a,b)=>a+b,0)/bl.length;
+      const mR = bR.map(x => rms(x, off, N)).reduce((a,b)=>a+b,0)/bR.length;
+      const mRef = bRef.map(x => rms(x, off, N)).reduce((a,b)=>a+b,0)/bRef.length;
+      ep.push({t: t0, dur: opt.epochSec, L: mL, R: mR, ref: mRef});
+    }
+    if (onProgress) onProgress(Math.min(1, (base+chunk)/nTot));
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (ep.length < 5) return {none: true, reason: 'te weinig bruikbare epochs'};
+
+  ep.forEach(e => {
+    e.asym = (e.L + e.R) > 0 ? (e.L - e.R)/(e.L + e.R)*100 : 0;
+    e.overRef = e.ref > 0 ? Math.max(e.L, e.R)/e.ref : 0;
+    e.hit = Math.abs(e.asym) >= opt.asymMin && e.overRef >= opt.overMin;
+  });
+  const hits = ep.filter(e => e.hit);
+  const med = arr => { const v=[...arr].sort((a,b)=>a-b); return v.length ? v[v.length>>1] : 0; };
+  const zijde = hits.length ? (med(hits.map(e => e.asym)) > 0 ? 'links' : 'rechts') : null;
+
+  const runs = [];
+  hits.forEach(e => {
+    const last = runs[runs.length-1];
+    if (last && Math.abs(last.end - e.t) < 0.01) last.end = e.t + e.dur;
+    else runs.push({start: e.t, end: e.t + e.dur});
+  });
+
+  return {
+    n: ep.length, nHits: hits.length, pct: hits.length/ep.length*100,
+    medAsym: med(ep.map(e => e.asym)), medOver: med(ep.map(e => e.overRef)),
+    hitAsym: hits.length ? med(hits.map(e => Math.abs(e.asym))) : null,
+    zijde, runs,
+    chans: {L: L.map(c => (electrodeOf(c.label)||{}).name).join('/'),
+            R: R.map(c => (electrodeOf(c.label)||{}).name).join('/')},
+    present: hits.length/ep.length*100 >= 5
+  };
+}
+
+async function detectLambda(opt){
+  const eo = findLabel(EO_PAT), ec = findLabel(EC_PAT);
+  if (!eo || !ec) return {none: true, reason: 'geen ogen-open en ogen-dicht annotaties'};
+  const chans = pdrChannels();
+  if (!chans.length) return {none: true, reason: 'geen occipitaal kanaal'};
+  const segEO = segmentsFor(eo), segEC = segmentsFor(ec);
+  if (!segEO || !segEC) return {none: true, reason: 'segmenten niet af te leiden'};
+
+  const ch = chans[0], sfreq = ch.sfreq;
+  const N = Math.round(4*sfreq);
+  const meet = (segs) => {
+    const th = [], al = [];
+    for (const [a, b] of segs){
+      for (let t=a; t+4<=b; t+=4){
+        const from = Math.round(t*sfreq);
+        if (from + N > ch.nSamples) break;
+        const raw = S.edf.read(ch, from, N);
+        th.push(rms(processSignal(raw, sfreq, 4, 8, opt.notch, 0), 0, N));
+        al.push(rms(processSignal(raw, sfreq, 8, 13, opt.notch, 0), 0, N));
+      }
+    }
+    const med = arr => { const v=[...arr].sort((x,y)=>x-y); return v.length ? v[v.length>>1] : 0; };
+    return {theta: med(th), alpha: med(al), n: th.length};
+  };
+  const open = meet(segEO), dicht = meet(segEC);
+  if (open.n < 3 || dicht.n < 3) return {none: true, reason: 'te weinig epochs per conditie'};
+
+  const thetaRatio = dicht.theta > 0 ? open.theta/dicht.theta : 0;
+  const alphaRatio = dicht.alpha > 0 ? open.alpha/dicht.alpha : 1;
+  // lambda: theta hoger bij ogen OPEN terwijl alfa juist onderdrukt is
+  const present = thetaRatio >= 1.25 && alphaRatio <= 0.7;
+  return {open, dicht, thetaRatio, alphaRatio, present,
+          ch: (electrodeOf(ch.label)||{name:ch.label}).name};
+}
+
+/* ==================== photic driving =========================
+ * Bij welke flitsfrequenties gaan de occipitale kanalen mee, en loopt de
+ * respons door na afloop van het blok?
+ *
+ * De maat is fasekoppeling aan de flitsfrequentie: de fasehoek van het
+ * bandgefilterde signaal ten opzichte van een ideale oscillatie op die
+ * frequentie, gemiddeld over het blok. Dat scheidt een gefaseerde respons
+ * van spontane activiteit in dezelfde band — iemand met een alfapiek op
+ * 10 Hz heeft daar vermogen, ook zonder enige driving.
+ *
+ * Alles wordt afgezet tegen een basislijn vlak vóór het blok, zodat de
+ * uitkomst een TOENAME is en niet de achtergrond zelf.
+ */
+const PHOTIC_PAT = /foto\s*stim(ulus|ulatie)?|fotostim|flits|photic|stroboscoop|\bIPS\b|\bFS\b|driving/i;
+const HZ_IN_LABEL = /(\d{1,2})(?:[.,](\d))?\s*(?:hz|\/s|per\s*sec|\/sec)/i;
+
+function photicBlocks(){
+  const anns = S.edf.annotations || [];
+  const out = [];
+  anns.forEach(a => {
+    const m = HZ_IN_LABEL.exec(a.text);
+    if (!m) return;
+    if (!PHOTIC_PAT.test(a.text) && !/^\s*\d/.test(a.text)) return;
+    const f = parseFloat(m[1] + (m[2] ? '.' + m[2] : ''));
+    if (!(f >= 1 && f <= 60)) return;
+    let dur = a.duration;
+    if (!(dur > 0)){
+      const nxt = anns.find(b => b.onset > a.onset + 0.5);
+      dur = nxt ? Math.min(nxt.onset - a.onset, 20) : 10;
+    }
+    out.push({f, t0: a.onset, dur: Math.min(dur, 30), text: a.text});
+  });
+  return out.sort((x, y) => x.f - y.f || x.t0 - y.t0);
+}
+
+/** fasekoppeling aan frequentie f binnen een venster van het analytische signaal */
+function phaseLock(z, from, len, f, sfreq){
+  if (from < 0 || len < 8) return {plv: 0, amp: 0};
+  let sr = 0, si = 0, amp = 0, n = 0;
+  for (let i=0;i<len;i++){
+    const k = from + i;
+    if (k >= z.re.length) break;
+    const a = Math.hypot(z.re[k], z.im[k]);
+    const ph = Math.atan2(z.im[k], z.re[k]) - 2*Math.PI*f*i/sfreq;
+    sr += Math.cos(ph); si += Math.sin(ph); amp += a; n++;
+  }
+  return n ? {plv: Math.hypot(sr, si)/n, amp: amp/n} : {plv: 0, amp: 0};
+}
+
+/**
+ * Flitsblokken uit het SIGNAAL halen als de annotaties geen frequentie geven.
+ *
+ * Werkwijze: over de hele opname per venster van 2 s het occipitale spectrum
+ * schatten, en zoeken naar smalle pieken die kort aanwezig zijn en daarna
+ * weer verdwijnen. Een driving-respons is spectraal veel smaller dan
+ * spontane activiteit (de flitsen zijn immers exact periodiek) en heeft een
+ * blokvormig tijdsverloop. De eigen alfapiek is juist continu aanwezig en
+ * valt daardoor af.
+ */
+async function detectPhoticBlocks(opt, onProgress){
+  const chans = pdrChannels();
+  if (!chans.length) return [];
+  const ch = chans[0], sfreq = ch.sfreq, nTot = ch.nSamples;
+  const W = nextPow2(Math.round(sfreq*2));
+  const hop = Math.round(sfreq*1);
+  const df = sfreq/W;
+  const fLo = 2, fHi = Math.min(32, sfreq/2*0.8);
+  const kLo = Math.max(1, Math.round(fLo/df)), kHi = Math.round(fHi/df);
+  const nK = kHi - kLo + 1;
+
+  const win = new Float64Array(W);
+  for (let i=0;i<W;i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/(W-1));
+  const re = new Float64Array(W), im = new Float64Array(W);
+
+  const cols = [];
+  const chunk = Math.round(120*sfreq);
+  for (let base=0; base+W<=nTot; base+=chunk){
+    const take = Math.min(chunk + W, nTot - base);
+    const raw = S.edf.read(ch, base, take);
+    for (let off=0; off+W<=take; off+=hop){
+      if (base + off + W > nTot) break;
+      let m = 0;
+      for (let i=0;i<W;i++) m += raw[off+i];
+      m /= W;
+      for (let i=0;i<W;i++){ re[i] = (raw[off+i]-m)*win[i]; im[i] = 0; }
+      fft(re, im, false);
+      const row = new Float32Array(nK);
+      for (let k=kLo;k<=kHi;k++)
+        row[k-kLo] = 10*Math.log10(re[k]*re[k] + im[k]*im[k] + 1e-20);
+      cols.push({t: (base+off)/sfreq, row});
+    }
+    if (onProgress) onProgress(Math.min(1, (base+chunk)/nTot));
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (cols.length < 10) return [];
+
+  // mediaan per frequentiebin over de hele opname = wat continu aanwezig is
+  const med = new Float64Array(nK);
+  for (let k=0;k<nK;k++){
+    const v = cols.map(c => c.row[k]).sort((a,b) => a-b);
+    med[k] = v[v.length>>1];
+  }
+  const mad = new Float64Array(nK);
+  for (let k=0;k<nK;k++){
+    const v = cols.map(c => Math.abs(c.row[k] - med[k])).sort((a,b) => a-b);
+    mad[k] = Math.max(1.5, v[v.length>>1]*1.4826);
+  }
+
+  // per venster: welke bin steekt er ver boven zijn eigen mediaan uit,
+  // én is smal (piek t.o.v. de buren op ±1 Hz)?
+  const nb = Math.max(1, Math.round(1.0/df));
+  const hits = [];
+  cols.forEach((c, ci) => {
+    // twee onafhankelijke eisen, elk lokaal:
+    //  - de bin steekt uit boven zijn EIGEN tijdsverloop (dus niet continu
+    //    aanwezig, wat de eigen alfapiek uitsluit)
+    //  - de bin steekt uit boven zijn spectrale BUREN in ditzelfde venster
+    //    (dus smal, wat de aflopende 1/f-achtergrond uitsluit)
+    const cands = [];
+    for (let k=nb;k<nK-nb;k++){
+      if (c.row[k] < c.row[k-1] || c.row[k] < c.row[k+1]) continue;   // lokaal maximum
+      const zT = (c.row[k] - med[k])/mad[k];                          // niet continu aanwezig
+      const prom = c.row[k] - Math.max(c.row[k-nb], c.row[k+nb]);     // smal
+      // De twee eisen vullen elkaar aan en moeten niet allebei apart gehaald
+      // worden: bij lage frequenties varieert de achtergrond zo sterk dat zT
+      // laag blijft ondanks een duidelijke piek, en vlak naast de eigen
+      // alfapiek is de prominentie laag ondanks een duidelijke tijdsprong.
+      // Vandaar één gecombineerde score met een lage bodem per onderdeel.
+      if (zT < 1.2 || prom < 3) continue;
+      const score = Math.min(zT, 8)*1.2 + Math.min(prom, 20);
+      if (score < 12) continue;
+      cands.push({k, score, zT, prom});
+    }
+    // per venster maximaal twee kandidaten: driving kan een harmonische geven
+    cands.sort((a,b) => b.score - a.score).slice(0, 2).forEach(cd =>
+      hits.push({ci, t: c.t, f: (cd.k+kLo)*df, z: cd.score}));
+  });
+  hits.sort((a,b) => a.ci - b.ci || b.z - a.z);
+  if (!hits.length) return [];
+
+  // aaneengesloten vensters met dezelfde frequentie samenvoegen tot blokken
+  // per frequentiecluster groeperen, dan binnen elk cluster op tijd
+  const open = [];
+  const done = [];
+  hits.forEach(h => {
+    const m = open.find(o => Math.abs(h.f - o.fSum/o.n) < 1.0 && h.ci - o.lastCi <= 3);
+    if (m){
+      m.lastCi = h.ci; m.tEnd = h.t + 2; m.fSum += h.f; m.n++;
+      m.zMax = Math.max(m.zMax, h.z);
+    } else {
+      open.push({t0: h.t, tEnd: h.t + 2, fSum: h.f, n: 1, lastCi: h.ci, zMax: h.z});
+    }
+    // afgesloten clusters wegschrijven
+    for (let i=open.length-1;i>=0;i--){
+      if (h.ci - open[i].lastCi > 3){
+        if (open[i].n >= 3) done.push(open[i]);
+        open.splice(i, 1);
+      }
+    }
+  });
+  open.forEach(o => { if (o.n >= 3) done.push(o); });
+  const blocks = done.sort((a,b) => a.t0 - b.t0);
+
+  let cand = blocks.map(b => {
+    const f = b.fSum/b.n;
+    const fr = Math.round(f*2)/2;
+    return {f: fr, fRaw: f, t0: b.t0, dur: Math.max(3, b.tEnd - b.t0),
+            n: b.n, z: b.zMax, text: `gedetecteerd ${fr} Hz`, auto: true};
+  }).filter(b => b.f >= 2 && b.f <= 32 && b.dur >= 5);
+  if (cand.length < 3) return [];
+
+  /* Ruis levert losse pieken op willekeurige frequenties; een flitsprotocol
+   * levert een REEKS op ronde frequenties, meestal met een vaste stap en op
+   * regelmatige tijdstippen. Die structuur is het onderscheidende kenmerk,
+   * niet de sterkte van een enkele piek. Zonder herkenbare reeks geeft brAIn
+   * liever niets terug dan een lijst losse verdenkingen. */
+  const round = cand.filter(b => Math.abs(b.f - Math.round(b.f)) < 0.26);
+  if (round.length >= 3){
+    const fs = [...new Set(round.map(b => Math.round(b.f)))].sort((a,b) => a-b);
+    const diffs = [];
+    for (let i=1;i<fs.length;i++) diffs.push(fs[i] - fs[i-1]);
+    const uniq = [...new Set(diffs)];
+    const regular = uniq.length <= 2 && Math.min(...diffs) >= 2;
+    if (regular || round.length >= 4) cand = round;
+    else return [];
+  } else return [];
+
+  // per frequentie het langste blok houden
+  const byF = new Map();
+  cand.forEach(b => {
+    const k = Math.round(b.f);
+    if (!byF.has(k) || byF.get(k).dur < b.dur) byF.set(k, b);
+  });
+  return [...byF.values()].sort((a,b) => a.t0 - b.t0);
+}
+
+async function analyseDriving(opt, onProgress){
+  let blocks = photicBlocks();
+  let auto = false;
+  if (!blocks.length){
+    // geen frequenties in de annotaties: uit het signaal halen
+    blocks = await detectPhoticBlocks(opt, onProgress);
+    auto = true;
+  }
+  if (!blocks.length)
+    return {none: true, reason: 'geen flitsblokken gevonden, niet in de annotaties en niet in het signaal'};
+  const chans = pdrChannels();
+  if (!chans.length) return {none: true, reason: 'geen occipitaal kanaal'};
+  const sfreq = chans[0].sfreq;
+
+  const byF = new Map();
+  blocks.forEach(b => {
+    const key = b.f.toFixed(1);
+    if (!byF.has(key)) byF.set(key, []);
+    byF.get(key).push(b);
+  });
+
+  const rows = [];
+  let done = 0;
+  for (const [key, bs] of [...byF.entries()].sort((a,b) => parseFloat(a[0]) - parseFloat(b[0]))){
+    const f = parseFloat(key);
+    const per = [];
+    for (const ch of chans){
+      const half = Math.max(1.0, f*0.18);
+      const lo = Math.max(0.5, f - half), hi = Math.min(sfreq/2*0.9, f + half);
+      if (lo >= hi) continue;
+      let dr = 0, base = 0, aft = 0, amp = 0, ampB = 0, n = 0, nA = 0;
+      for (const b of bs){
+        const pad = 6;
+        const t0 = Math.max(0, b.t0 - pad);
+        const need = Math.round((b.dur + 2*pad)*sfreq);
+        const from = Math.round(t0*sfreq);
+        if (from + need > ch.nSamples) continue;
+        const raw = S.edf.read(ch, from, need);
+        const z = bandAnalytic(raw, sfreq, lo, hi, opt.notch);
+        const o = Math.round((b.t0 - t0)*sfreq);
+        const L = Math.round(b.dur*sfreq);
+        const guard = Math.round(0.3*sfreq);
+        const inB = phaseLock(z, o + guard, Math.max(8, L - 2*guard), f, sfreq);
+        const bl  = phaseLock(z, Math.max(0, o - Math.round(4*sfreq)), Math.round(3*sfreq), f, sfreq);
+        dr += inB.plv; base += bl.plv; amp += inB.amp; ampB += bl.amp; n++;
+        // naijling: amplitude in de 2 s na het blok, t.o.v. de basislijn
+        // ervoor. Op fasekoppeling meten werkt hier niet, want die is ook
+        // vóór het blok al hoog zodra het signaal smalbandig is.
+        const aStart = o + L + Math.round(0.2*sfreq);
+        if (aStart + Math.round(2*sfreq) <= need){
+          aft += phaseLock(z, aStart, Math.round(2*sfreq), f, sfreq).amp;
+          nA++;
+        }
+      }
+      if (n){
+        // Fasekoppeling verzadigt: smalbandig gefilterde spontane alfa geeft
+        // op de eigen piekfrequentie al bijna 1,0, waardoor er geen ruimte
+        // meer is voor toename. De AMPLITUDE-verhouding kent die bodem niet
+        // en is daar de bruikbare maat. Vandaar beide, met de amplitude als
+        // primaire drijvende maat.
+        const plv = dr/n, bl = base/n;
+        const ratio = ampB > 0 ? (amp/n)/(ampB/n) : null;
+        // Twee getallen die iets anders zeggen. De RATIO is de toename t.o.v.
+        // vlak vóór het blok; die onderschat de respons systematisch bij
+        // frequenties waar de patiënt al eigen ritme heeft — precies rond de
+        // alfapiek, waar driving juist het sterkst is. De ABSOLUTE amplitude
+        // tijdens het blok heeft die bodem niet, maar is niet vergelijkbaar
+        // tussen frequenties omdat het 1/f-spectrum aflopend is. Beide dus,
+        // en de rangschikking op de absolute waarde.
+        per.push({
+          ch, plv, base: bl, gain: plv - bl,
+          ampGain: ratio,
+          ampAbs: amp/n, ampBase: ampB/n,
+          drive: amp/n,
+          after: nA ? aft/nA : null, n
+        });
+      }
+      await new Promise(r => setTimeout(r, 0));
+    }
+    if (per.length){
+      const mean = g => {
+        const v = per.map(g).filter(x => x != null && isFinite(x));
+        return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null;
+      };
+      const best = [...per].sort((a,b) => b.drive - a.drive)[0];
+      rows.push({
+        f, nBlocks: bs.length, per,
+        plv: mean(p => p.plv), base: mean(p => p.base), gain: mean(p => p.gain),
+        ampGain: mean(p => p.ampGain), drive: mean(p => p.drive),
+        ampBase: mean(p => p.ampBase),
+        after: mean(p => p.after),
+        bestCh: (electrodeOf(best.ch.label) || {name: best.ch.label}).name,
+        bestDrive: best.drive,
+        asym: per.length === 2 ? per[0].drive - per[1].drive : null,
+        names: per.map(p => (electrodeOf(p.ch.label)||{name:p.ch.label}).name)
+      });
+    }
+    done++;
+    if (onProgress) onProgress(done/byF.size);
+  }
+  if (!rows.length) return {none: true, reason: 'blokken vallen buiten de opname'};
+
+  const peak = [...rows].sort((a,b) => b.drive - a.drive)[0];
+  const pdrF = S.pdr && S.pdr.res.medianF;
+  // naijling telt alleen als de respons tijdens het blok ook echt aanwezig was
+  // naijling telt alleen als er tijdens het blok een duidelijke respons was
+  // én de amplitude erna nog boven de eigen basislijn ligt
+  const persist = rows.filter(r =>
+    r.ampGain != null && r.ampGain >= 1.5 &&
+    r.after != null && r.ampBase > 0 && r.after > 1.3*r.ampBase);
+  return {
+    rows, peak, pdrF, persist, auto,
+    nearPdr: pdrF ? Math.abs(peak.f - pdrF) < 1.5 : null,
+    chans: chans.map(c => (electrodeOf(c.label)||{name:c.label}).name)
+  };
+}
+
+function drawDriving(res){
+  const host = el('drivePlot');
+  host.innerHTML = '';
+  const c = document.createElement('canvas');
+  host.appendChild(c);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(360, host.clientWidth || 640), H = 200;
+  c.width = Math.round(W*dpr); c.height = Math.round(H*dpr);
+  c.style.width = '100%'; c.style.height = H + 'px';
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#0C1315'; g.fillRect(0, 0, W, H);
+
+  const L = 44, R = 16, T = 14, B = 34;
+  const pw = W - L - R, ph = H - T - B;
+  const fs = res.rows.map(r => r.f);
+  const fMin = Math.min(...fs), fMax = Math.max(...fs);
+  const X = f => L + (fMax === fMin ? 0.5 : (f - fMin)/(fMax - fMin))*pw;
+  const amps = res.rows.map(r => r.ampGain || 1);
+  const yMax = Math.max(2, ...amps)*1.05;
+  const Y = v => T + ph - Math.max(0, Math.min(1, (v-1)/(yMax-1)))*ph;
+
+  g.font = '9.5px "IBM Plex Mono", monospace'; g.textBaseline = 'middle';
+  const ticks = [1, 2, 3, 4, 6, 8, 10].filter(v => v <= yMax);
+  ticks.forEach(v => {
+    g.strokeStyle = 'rgba(230,236,234,0.08)';
+    g.beginPath(); g.moveTo(L, Y(v)+0.5); g.lineTo(L+pw, Y(v)+0.5); g.stroke();
+    g.fillStyle = '#5C6E71'; g.textAlign = 'right';
+    g.fillText(v.toFixed(0) + '\u00d7', L-6, Y(v));
+  });
+
+  // de PDR-frequentie als verticale referentie
+  if (res.pdrF && res.pdrF >= fMin && res.pdrF <= fMax){
+    g.strokeStyle = 'rgba(71,199,193,0.5)'; g.setLineDash([3,3]);
+    g.beginPath(); g.moveTo(X(res.pdrF), T); g.lineTo(X(res.pdrF), T+ph); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = '#2E7A78'; g.textAlign = 'center'; g.textBaseline = 'top';
+    g.fillText('PDR ' + res.pdrF.toFixed(1), X(res.pdrF), T+1);
+  }
+
+  // geen respons = 1x
+  g.strokeStyle = 'rgba(230,236,234,0.28)'; g.lineWidth = 1; g.setLineDash([3,3]);
+  g.beginPath(); g.moveTo(L, Y(1)+0.5); g.lineTo(L+pw, Y(1)+0.5); g.stroke();
+  g.setLineDash([]);
+
+  g.strokeStyle = '#E8A33D'; g.lineWidth = 2;
+  g.beginPath();
+  res.rows.forEach((r, i) => {
+    const v = r.ampGain || 1;
+    i ? g.lineTo(X(r.f), Y(v)) : g.moveTo(X(r.f), Y(v));
+  });
+  g.stroke();
+  res.rows.forEach(r => {
+    g.fillStyle = r === res.peak ? '#F2B355' : '#E8A33D';
+    g.beginPath(); g.arc(X(r.f), Y(r.ampGain || 1), r === res.peak ? 4.5 : 3, 0, 2*Math.PI); g.fill();
+  });
+
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#5C6E71';
+  res.rows.forEach(r => g.fillText(r.f.toFixed(0), X(r.f), T+ph+5));
+  g.fillText('flitsfrequentie (Hz)', L + pw/2, H - 14);
+  g.textAlign = 'left';
+  g.fillStyle = '#E8A33D'; g.fillText('amplitudetoename t.o.v. de 3 s vóór het blok', L, 1);
+}
+
+function showDriving(res){
+  const box = el('driveResult');
+  box.classList.remove('hidden');
+  if (res.none){
+    el('drivePlot').innerHTML = '';
+    el('driveTable').innerHTML = '';
+    el('driveNote').innerHTML =
+      `<span style="color:var(--ink-faint)">Geen analyse mogelijk: ${res.reason}. ` +
+      'BrainVibes zoekt annotaties met een frequentie erin, zoals "fotostimulatie 10 Hz" of "FS 15/s".</span>';
+    el('driveHint').textContent = res.reason;
+    return;
+  }
+
+  let html = '<div class="tablewrap"><table class="btab"><thead><tr>' +
+    '<th>Hz</th><th>blokken</th><th>amplitude tijdens</th><th>vóór blok</th><th>ratio</th>' +
+    '<th>fasekoppeling</th><th>na 2 s</th><th>sterkste zijde</th></tr></thead><tbody>';
+  res.rows.forEach(r => {
+    const isPeak = r === res.peak;
+    const strong = r.ampGain != null && r.ampGain >= 1.5;
+    const col = isPeak ? 'var(--amber)' : 'var(--ink)';
+    html += `<tr><td class="chname">${r.f.toFixed(0)}</td>` +
+      `<td class="dim">${r.nBlocks}</td>` +
+      `<td style="color:${col}">${r.drive.toFixed(1)}</td>` +
+      `<td class="dim">${r.ampBase != null ? r.ampBase.toFixed(1) : '—'}</td>` +
+      `<td class="${strong ? '' : 'dim'}">${r.ampGain != null ? r.ampGain.toFixed(2) + '\u00d7' : '—'}</td>` +
+      `<td class="dim">${r.plv.toFixed(2)}</td>` +
+      `<td class="${r.after != null && r.ampBase > 0 && r.after > 1.3*r.ampBase ? '' : 'dim'}">` +
+        `${r.after != null && r.ampBase > 0 ? (r.after/r.ampBase).toFixed(2) + '\u00d7' : '—'}</td>` +
+      `<td class="dim">${strong ? r.bestCh : '—'}</td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  el('driveTable').innerHTML = html;
+  drawDriving(res);
+
+  const notes = [];
+  notes.push(`Grootste amplitude tijdens stimulatie op ${res.peak.f.toFixed(0)} Hz ` +
+    `(sterkst op ${res.peak.bestCh}).` +
+    (res.nearPdr ? ' Dat valt samen met de eigen PDR-frequentie, wat past bij resonantie van hetzelfde netwerk.'
+                 : res.pdrF ? ` De PDR zelf ligt op ${res.pdrF.toFixed(1)} Hz.` : ''));
+  const bigRatio = [...res.rows].sort((a,b) => (b.ampGain||0) - (a.ampGain||0))[0];
+  if (bigRatio && bigRatio.ampGain != null && bigRatio !== res.peak)
+    notes.push(`De grootste relatieve toename staat op ${bigRatio.f.toFixed(0)} Hz (${bigRatio.ampGain.toFixed(1)}\u00d7). ` +
+      'Ratio en absolute amplitude wijzen hier verschillende frequenties aan: de ratio valt lager uit waar de patiënt al eigen ritme heeft, dus rond de alfapiek.');
+  if (res.persist.length){
+    notes.push(`Naijling bij ${res.persist.map(r => r.f.toFixed(0)).join(', ')} Hz: de amplitude ligt ` +
+      '2 s na blokeinde nog boven de eigen basislijn, terwijl er tijdens het blok een duidelijke respons was.');
+  } else {
+    notes.push('Geen naijling: 2 s na blokeinde is de amplitude terug op basislijnniveau.');
+  }
+  if (res.auto)
+    notes.push('<span style="color:var(--teal-dim)">De flitsblokken zijn uit het signaal afgeleid, niet uit de annotaties: ' +
+      'BrainVibes zocht naar smalle spectrale pieken die kort aanwezig zijn en daarna weer verdwijnen. ' +
+      'Controleer de gevonden frequenties en tijdstippen voordat u ze gebruikt.</span>');
+  notes.push('<span style="color:var(--ink-faint)">Gemeten wordt de amplitude in een smalle band rond ' +
+    'de flitsfrequentie tijdens het blok, naast de 3 s ervoor. De ratio corrigeert voor spontane activiteit, ' +
+    'maar onderschat de respons juist rond de eigen alfapiek, waar de noemer al hoog is; de absolute waarde ' +
+    'heeft die bodem niet maar is niet vergelijkbaar tussen frequenties, omdat het achtergrondspectrum ' +
+    'aflopend is. Lees ze samen. De fasekoppeling verzadigt bij smalbandig filteren richting 1,0 en is ' +
+    'daarom vooral bruikbaar bij hogere flitsfrequenties. De blokduur komt uit de annotatie, of anders ' +
+    'uit de tijd tot de volgende annotatie.</span>');
+  el('driveNote').innerHTML = notes.join('<br>');
+  el('driveHint').textContent =
+    `piek ${res.peak.f.toFixed(0)} Hz · ${res.rows.length} frequenties · ${res.chans.join('+')}`;
+  S.driving = res;
+}
+
 /* ==================== wPLI-matrix ===========================
  * Bandfiltering en Hilbert in één FFT-passage: de negatieve frequenties
  * nullen en de positieve verdubbelen levert direct het bandbegrensde
@@ -1539,7 +2474,7 @@ const el = id => document.getElementById(id);
 const S = {
   edf:null, chL:null, chR:null,
   sfreq:0, pending:null, demo:false,
-  conn:null, pdr:null, bands:null, matrix:null, norms:null, verdict:null, drowsy:null, showAllChannels:false
+  conn:null, pdr:null, bands:null, matrix:null, norms:null, verdict:null, drowsy:null, driving:null, firda:null, temporal:null, lambda:null, annScan:null, showAllChannels:false
 };
 
 /* ---- kleurenschaal: donker → teal → amber → licht ---- */
@@ -1698,8 +2633,10 @@ function buildAnnotations(){
       const row = document.createElement('div');
       row.className = 'ann';
       row.tabIndex = 0;
+      const veilig = a.text.replace(/[<>&"]/g, '');
+      row.title = `${fmtClock(a.onset)}${a.duration > 0 ? ` (${a.duration.toFixed(0)} s)` : ''}\n${veilig}`;
       row.innerHTML = `<span class="at">${fmtClock(a.onset)}</span>
-        <span class="tx">${a.text.replace(/[<>&]/g,'')}</span>
+        <span class="tx">${veilig}</span>
         ${a.duration > 0 ? `<span class="du">${a.duration.toFixed(0)}s</span>` : ''}`;
       const go = () => { render(); };
       row.onclick = go;
@@ -1788,7 +2725,39 @@ function electrodeOf(label){
   return ELEC_POS[n] ? {name:n, pos:ELEC_POS[n]} : null;
 }
 
-function drawHeadplot(canvas, pts, title){
+/* Kleurloop voor de topografie: groen -> geel -> rood. De richting bepaalt
+ * of een HOOG of een LAAG percentage rood krijgt; de schaal is absoluut
+ * (0 tot een vaste bovengrens per band), zodat twee opnames vergelijkbaar
+ * zijn en een kop niet groen oogt puur omdat de spreiding klein is. */
+function heatDir(t){
+  t = Math.max(0, Math.min(1, t));
+  const stops = [
+    [0.00,  71, 199, 193],
+    [0.45, 210, 205, 120],
+    [0.72, 232, 163,  61],
+    [1.00, 224,  90,  74]
+  ];
+  for (let i=0;i<stops.length-1;i++){
+    const a = stops[i], b = stops[i+1];
+    if (t <= b[0]){
+      const u = (t-a[0])/(b[0]-a[0]);
+      return [a[1]+(b[1]-a[1])*u, a[2]+(b[2]-a[2])*u, a[3]+(b[3]-a[3])*u];
+    }
+  }
+  return [224, 90, 74];
+}
+
+// per band: bovengrens van de kleurschaal en of HOOG ongunstig is
+const BAND_SCALE = {
+  'delta':      {max: 60, bad: +1},
+  'theta':      {max: 35, bad: +1},
+  'lage alfa':  {max: 50, bad: -1},
+  'hoge alfa':  {max: 40, bad: -1},
+  'beta':       {max: 35, bad: -1},
+  'gamma':      {max: 20, bad: -1}
+};
+
+function drawHeadplot(canvas, pts, title, scale){
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const size = 104, pad = 9;
   canvas.width = Math.round(size*dpr); canvas.height = Math.round((size+16)*dpr);
@@ -1807,6 +2776,8 @@ function drawHeadplot(canvas, pts, title){
   const vals = pts.map(p => p.v);
   const vMin = Math.min(...vals), vMax = Math.max(...vals);
   const span = Math.max(1e-9, vMax - vMin);
+  // absolute schaal wanneer een band is meegegeven, anders relatief
+
 
   // inverse-afstandsinterpolatie, geknipt op de schedelrand.
   // In apparaatpixels, want putImageData volgt de transformatie niet.
@@ -1866,7 +2837,8 @@ function renderHeadplots(rows){
   if (ok.length < 3){ cans.forEach(c => c.remove()); return; }
   cans.forEach(c => {
     const bi = +c.dataset.band;
-    drawHeadplot(c, ok.map(r => ({pos: electrodeOf(r.ch.label).pos, v: r.pct[bi]})), '');
+    drawHeadplot(c, ok.map(r => ({pos: electrodeOf(r.ch.label).pos, v: r.pct[bi]})), '',
+                 BAND_SCALE[BAND_DEFS[bi][0]]);
   });
 }
 
@@ -1885,7 +2857,7 @@ function anatomicalOrder(chans){
 
 function drawConnHead(canvas, ord, mat, nCh, title, keepFrac){
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const size = 168, pad = 14;
+  const size = 104, pad = 9;
   canvas.width = Math.round(size*dpr); canvas.height = Math.round((size+16)*dpr);
   canvas.style.width = size + 'px'; canvas.style.height = (size+16) + 'px';
   const g = canvas.getContext('2d');
@@ -1966,10 +2938,12 @@ function showMatrix(res){
   S.matrix = res;
 }
 
+const ADC_PRIOR = {"Subjectieve klachten": 0.2281, "Psychiatrie": 0.1126, "MCI": 0.1457, "Probable AD": 0.3122, "DLB": 0.041, "FTD": 0.0552, "VaD": 0.0234, "Dementie anders": 0.0335, "Neurologie anders": 0.0482};
+const ADC_PICSCORE = {"Subjectieve klachten|A":[[40,84,6.667,1.916,4.0,5.0,7.0,8.0,10.0],[45,215,6.581,1.89,4.0,5.0,7.0,8.0,10.0],[50,408,6.409,1.916,3.0,5.0,6.0,8.0,10.0],[55,598,6.433,1.85,4.0,5.0,6.0,8.0,10.0],[60,661,6.372,1.782,4.0,5.0,6.0,8.0,9.0],[65,599,6.362,1.72,4.0,5.0,6.0,8.0,9.0],[70,403,6.156,1.705,3.0,5.0,6.0,7.0,9.0],[75,216,6.014,1.748,3.0,5.0,6.0,7.0,9.0],[80,63,5.714,1.818,3.0,4.0,6.0,7.0,8.0]],"Subjectieve klachten|M":[[40,48,6.438,2.143,4.0,5.0,6.0,8.0,10.0],[45,110,6.291,1.839,3.0,5.0,6.0,7.0,9.0],[50,212,6.123,1.951,3.0,5.0,6.0,7.0,9.0],[55,320,6.147,1.79,3.0,5.0,6.0,7.0,9.0],[60,385,6.192,1.754,4.0,5.0,6.0,7.0,9.0],[65,363,6.201,1.629,4.0,5.0,6.0,7.0,9.0],[70,255,6.063,1.62,3.7,5.0,6.0,7.0,9.0],[75,131,5.794,1.602,3.0,5.0,6.0,7.0,8.0],[80,39,5.513,1.52,3.0,4.0,6.0,7.0,8.0]],"Subjectieve klachten|F":[[40,36,6.972,1.54,5.0,6.0,7.0,8.0,9.25],[45,105,6.886,1.903,4.0,6.0,7.0,8.0,10.0],[50,196,6.719,1.834,4.0,5.0,7.0,8.0,10.0],[55,278,6.763,1.866,4.0,5.0,7.0,8.0,10.0],[60,276,6.623,1.794,4.0,5.0,7.0,8.0,10.0],[65,236,6.61,1.827,4.0,5.0,7.0,8.0,10.0],[70,148,6.318,1.837,3.0,5.0,6.0,8.0,9.0],[75,85,6.353,1.913,3.0,5.0,6.0,8.0,9.0],[80,24,6.042,2.216,3.0,4.0,6.0,8.0,9.0]],"Psychiatrie|A":[[40,59,5.373,2.1,3.0,4.0,5.0,6.0,9.1],[45,142,5.176,2.001,2.0,4.0,5.0,6.0,9.0],[50,252,5.214,2.052,2.0,4.0,5.0,7.0,9.0],[55,349,5.272,2.022,2.0,4.0,5.0,7.0,8.6],[60,345,5.246,2.02,2.0,4.0,5.0,7.0,8.8],[65,261,5.138,1.976,2.0,4.0,5.0,6.0,8.0],[70,141,4.894,1.934,2.0,4.0,5.0,6.0,8.0],[75,62,4.806,1.915,2.0,3.0,5.0,6.0,8.0],[80,26,5.077,1.998,2.0,4.0,5.0,6.0,8.0]],"Psychiatrie|M":[[40,34,5.147,2.002,3.0,4.0,5.0,6.0,9.35],[45,84,5.048,1.862,2.0,4.0,5.0,6.0,8.0],[50,148,5.0,1.99,2.0,4.0,5.0,6.0,8.65],[55,208,5.096,1.847,2.0,4.0,5.0,6.0,8.0],[60,205,5.054,1.884,2.0,4.0,5.0,6.0,8.0],[65,151,5.172,1.773,2.0,4.0,5.0,6.0,8.0],[70,77,5.0,2.007,2.0,4.0,5.0,6.0,9.0],[75,31,5.258,2.033,2.0,4.0,5.0,7.0,8.5]],"Psychiatrie|F":[[40,25,5.68,2.231,3.0,4.0,5.0,8.0,8.8],[45,58,5.362,2.19,1.85,4.0,5.0,7.0,9.0],[50,104,5.519,2.109,3.0,4.0,6.0,7.0,9.0],[55,141,5.532,2.238,2.0,4.0,6.0,7.0,9.0],[60,140,5.529,2.18,2.0,4.0,6.0,7.0,9.0],[65,110,5.091,2.232,2.0,4.0,5.0,7.0,8.55],[70,64,4.766,1.849,2.0,3.0,4.5,6.0,8.0],[75,31,4.355,1.704,2.0,3.0,4.0,6.0,7.0]],"MCI|A":[[45,38,5.026,1.551,3.0,4.0,5.0,6.0,8.0],[50,92,4.772,1.423,3.0,4.0,5.0,6.0,7.0],[55,193,4.689,1.457,3.0,4.0,5.0,6.0,7.0],[60,338,4.698,1.493,2.0,4.0,5.0,6.0,7.0],[65,445,4.708,1.578,2.0,4.0,5.0,6.0,7.0],[70,436,4.608,1.596,2.0,4.0,5.0,6.0,7.0],[75,278,4.532,1.638,2.0,3.0,4.0,5.75,7.0],[80,120,4.358,1.565,2.0,3.0,4.0,5.0,7.0],[85,21,4.905,1.513,3.0,4.0,5.0,6.0,7.0]],"MCI|M":[[45,28,4.643,1.311,3.0,4.0,4.0,5.0,7.0],[50,58,4.517,1.354,2.85,4.0,4.0,5.0,7.0],[55,119,4.571,1.387,2.0,4.0,4.0,6.0,7.0],[60,204,4.667,1.474,2.0,4.0,5.0,6.0,7.0],[65,283,4.689,1.542,2.0,4.0,5.0,6.0,7.0],[70,281,4.623,1.574,2.0,4.0,5.0,6.0,7.0],[75,184,4.554,1.629,2.0,4.0,4.5,6.0,7.0],[80,77,4.481,1.611,2.0,3.0,4.0,6.0,7.0]],"MCI|F":[[50,34,5.206,1.452,3.65,4.0,5.0,6.0,7.35],[55,74,4.878,1.552,3.0,4.0,5.0,6.0,7.35],[60,134,4.746,1.525,3.0,4.0,5.0,6.0,7.0],[65,162,4.741,1.644,2.05,4.0,5.0,6.0,7.0],[70,155,4.581,1.639,2.0,3.0,4.0,6.0,7.0],[75,94,4.489,1.664,2.0,3.0,4.0,5.0,7.35],[80,43,4.14,1.473,2.0,3.0,4.0,5.0,6.9]],"Probable AD|A":[[45,56,2.982,1.543,0.75,2.0,3.0,4.0,5.25],[50,232,2.802,1.507,0.0,2.0,3.0,4.0,5.0],[55,486,2.706,1.503,0.0,2.0,3.0,4.0,5.0],[60,739,2.677,1.515,0.0,2.0,3.0,4.0,5.0],[65,899,2.714,1.571,0.0,2.0,3.0,4.0,5.0],[70,870,2.787,1.607,0.0,2.0,3.0,4.0,5.55],[75,646,2.828,1.626,0.0,2.0,3.0,4.0,6.0],[80,323,2.839,1.603,0.0,2.0,3.0,4.0,6.0],[85,91,2.67,1.499,0.5,2.0,3.0,3.0,5.5]],"Probable AD|M":[[45,20,3.4,1.667,1.9,2.0,3.0,4.25,6.05],[50,110,2.973,1.511,1.0,2.0,3.0,4.0,5.55],[55,237,2.734,1.505,0.0,2.0,3.0,4.0,5.0],[60,360,2.731,1.512,0.0,2.0,3.0,4.0,5.0],[65,445,2.802,1.547,0.2,2.0,3.0,4.0,5.0],[70,428,2.965,1.586,1.0,2.0,3.0,4.0,6.0],[75,329,3.043,1.596,1.0,2.0,3.0,4.0,6.0],[80,161,3.062,1.631,0.0,2.0,3.0,4.0,6.0],[85,47,2.851,1.518,1.0,2.0,3.0,3.5,6.0]],"Probable AD|F":[[45,36,2.75,1.442,0.75,2.0,3.0,4.0,5.0],[50,122,2.648,1.493,0.0,2.0,3.0,4.0,5.0],[55,249,2.679,1.503,0.0,2.0,3.0,4.0,5.0],[60,379,2.625,1.518,0.0,2.0,3.0,4.0,5.0],[65,454,2.628,1.591,0.0,2.0,3.0,4.0,5.0],[70,442,2.615,1.61,0.0,1.0,3.0,4.0,5.0],[75,317,2.606,1.63,0.0,1.0,3.0,4.0,6.0],[80,162,2.617,1.549,0.0,1.0,3.0,4.0,5.0],[85,44,2.477,1.47,0.15,1.0,2.0,3.0,5.0]],"DLB|A":[[55,29,3.69,2.002,1.0,2.0,4.0,5.0,7.0],[60,80,3.638,1.752,1.0,2.0,3.5,5.0,7.0],[65,127,3.48,1.623,1.0,2.0,3.0,5.0,6.0],[70,145,3.372,1.607,1.0,2.0,3.0,4.0,6.0],[75,106,3.208,1.614,1.0,2.0,3.0,4.0,6.0],[80,52,3.135,1.645,0.55,2.0,3.0,4.0,6.0]],"DLB|M":[[55,25,3.88,2.048,1.2,2.0,4.0,5.0,7.0],[60,65,3.769,1.818,1.2,2.0,4.0,5.0,7.0],[65,96,3.552,1.641,1.0,2.0,3.0,5.0,6.25],[70,113,3.354,1.625,1.0,2.0,3.0,4.0,6.0],[75,84,3.131,1.604,1.0,2.0,3.0,4.0,6.0],[80,46,3.065,1.679,0.25,2.0,3.0,4.0,5.75]],"DLB|F":[[60,15,3.067,1.335,1.7,2.0,3.0,4.0,5.3],[65,31,3.258,1.57,1.0,2.0,3.0,4.5,6.0],[70,32,3.438,1.564,1.55,2.0,3.0,5.0,6.0],[75,22,3.5,1.655,1.05,2.25,3.0,5.0,6.0]],"FTD|A":[[45,23,4.652,2.248,2.0,3.0,4.0,6.5,7.9],[50,59,4.61,2.051,2.0,3.0,4.0,6.0,8.0],[55,121,4.43,2.101,2.0,3.0,4.0,6.0,8.0],[60,163,4.202,2.073,1.0,3.0,4.0,6.0,7.9],[65,177,4.034,2.072,0.8,3.0,4.0,5.0,7.0],[70,124,3.806,2.003,1.0,2.0,4.0,5.0,7.0],[75,72,3.681,1.934,1.0,2.0,4.0,5.0,7.0],[80,22,3.227,1.716,1.0,2.0,3.0,4.75,5.95]],"FTD|M":[[50,30,5.133,1.961,2.45,4.0,4.5,7.0,8.0],[55,65,4.662,2.041,2.0,3.0,5.0,6.0,8.0],[60,92,4.402,2.097,1.55,3.0,4.0,6.0,8.0],[65,109,4.119,2.035,1.0,2.0,4.0,5.0,7.0],[70,81,3.963,2.034,1.0,2.0,4.0,5.0,7.0],[75,52,3.788,1.923,1.0,2.0,4.0,5.0,7.0],[80,18,3.389,1.577,0.85,2.25,3.5,4.75,5.15]],"FTD|F":[[50,29,4.069,2.034,2.0,3.0,4.0,5.0,7.6],[55,56,4.161,2.156,2.0,3.0,4.0,5.0,8.5],[60,71,3.944,2.028,0.5,3.0,4.0,5.0,7.0],[65,68,3.897,2.138,0.0,3.0,4.0,5.0,7.0],[70,43,3.512,1.932,0.1,2.0,3.0,5.0,6.0],[75,20,3.4,1.984,0.95,2.0,3.0,5.0,6.05]],"VaD|A":[[55,25,3.4,1.5,0.4,3.0,4.0,4.0,5.0],[60,44,3.432,1.576,1.0,2.75,3.5,5.0,5.85],[65,62,3.452,1.799,1.0,2.0,3.0,5.0,6.0],[70,72,3.444,1.735,1.0,2.0,3.0,4.25,6.0],[75,59,3.39,1.722,1.0,2.0,3.0,4.0,6.1],[80,35,3.343,1.349,1.0,3.0,3.0,4.0,6.0]],"VaD|M":[[55,15,3.467,1.807,0.0,2.5,4.0,5.0,5.3],[60,30,3.7,1.664,0.45,3.0,4.0,5.0,6.0],[65,41,3.829,1.745,1.0,3.0,4.0,5.0,6.0],[70,48,3.729,1.634,1.0,3.0,4.0,5.0,6.0],[75,38,3.658,1.632,1.0,3.0,4.0,4.75,6.15],[80,22,3.455,1.371,1.05,3.0,3.0,4.0,5.95]],"VaD|F":[[65,21,2.714,1.707,1.0,2.0,3.0,3.0,5.0],[70,24,2.875,1.825,1.0,1.75,3.0,3.25,5.85],[75,21,2.905,1.814,1.0,2.0,3.0,3.0,6.0]],"Dementie anders|A":[[50,23,4.261,1.602,2.0,3.0,4.0,5.0,7.0],[55,54,4.222,1.701,2.0,3.0,4.0,5.0,7.0],[60,83,4.133,1.772,1.0,3.0,4.0,5.0,7.0],[65,111,3.91,1.709,1.0,3.0,4.0,5.0,7.0],[70,98,3.796,1.618,1.0,3.0,4.0,5.0,6.15],[75,70,3.686,1.499,1.0,3.0,4.0,5.0,6.0],[80,24,3.708,1.334,2.0,3.0,3.5,4.25,5.85]],"Dementie anders|M":[[50,17,4.294,1.724,2.0,3.0,4.0,5.0,7.2],[55,37,4.378,1.673,2.0,3.0,4.0,5.0,7.0],[60,53,4.094,1.853,1.0,3.0,4.0,5.0,7.0],[65,65,3.908,1.665,1.0,3.0,4.0,5.0,6.8],[70,55,3.618,1.557,1.0,3.0,4.0,5.0,6.0],[75,36,3.611,1.315,1.0,3.0,4.0,4.25,5.25]],"Dementie anders|F":[[55,17,3.882,1.764,1.8,3.0,4.0,5.0,6.4],[60,30,4.2,1.648,1.45,3.25,4.0,5.0,6.55],[65,46,3.913,1.787,1.0,3.0,4.0,5.0,6.75],[70,43,4.023,1.683,1.0,3.0,4.0,5.0,6.9],[75,34,3.765,1.689,0.65,3.0,4.0,5.0,6.35]],"Neurologie anders|A":[[40,25,5.4,2.021,3.0,4.0,5.0,7.0,8.8],[45,37,5.73,1.774,3.0,4.0,6.0,7.0,8.0],[50,75,5.453,1.862,3.0,4.0,6.0,7.0,8.0],[55,108,5.306,1.877,2.0,4.0,5.5,7.0,8.0],[60,135,5.059,1.88,2.0,4.0,5.0,6.0,8.0],[65,118,5.025,1.892,2.0,4.0,5.0,6.0,8.0],[70,85,5.0,1.896,2.0,4.0,5.0,6.0,8.0],[75,45,4.889,2.102,1.2,4.0,5.0,6.0,8.0],[80,17,4.235,2.278,0.8,2.0,4.0,6.0,7.2]],"Neurologie anders|M":[[40,17,5.176,2.157,2.8,4.0,5.0,6.0,9.2],[45,20,5.6,1.903,2.95,4.0,5.5,7.0,8.1],[50,44,5.318,1.653,3.0,4.0,5.0,6.0,8.0],[55,68,5.074,1.781,2.0,4.0,5.0,6.0,8.0],[60,88,4.932,1.793,2.0,4.0,5.0,6.0,7.0],[65,81,4.889,1.864,2.0,4.0,5.0,6.0,7.0],[70,52,5.038,1.749,2.55,4.0,5.0,6.0,7.45],[75,26,5.192,1.6,3.0,4.0,5.5,6.0,7.75]],"Neurologie anders|F":[[45,17,5.882,1.654,3.0,4.0,6.0,7.0,8.0],[50,31,5.645,2.138,2.5,3.5,6.0,7.0,8.5],[55,40,5.7,1.99,2.95,4.75,6.0,7.0,8.05],[60,47,5.298,2.031,2.0,3.5,6.0,7.0,8.0],[65,37,5.324,1.944,2.0,4.0,6.0,6.0,8.2],[70,33,4.939,2.135,1.6,3.0,5.0,6.0,8.4],[75,19,4.474,2.632,0.9,2.0,5.0,6.0,9.0]]};
 const ADC_NORMS = {"meta":{"bron":"Alzheimercentrum Amsterdam, klinische EEG-database","onderzoeken":5976,"leeftijdsvenster":"±7 jaar rond het middelpunt","minN":15,"maten":{"alphaPeak":"alfapiekfrequentie (Hz), klinisch gerapporteerd uit het EEG-verslag","thetaPct":"relatieve thetapower (%), uit kwantitatief EEG"}},"groups":["Subjectieve klachten","Psychiatrie","MCI","Probable AD","DLB","FTD","VaD","Dementie anders","Neurologie anders"],"measures":{"alphaPeak":{"Subjectieve klachten|A":[[40,90,10.335,0.899,9.0,10.0,10.38,10.94,12.0],[45,230,10.15,0.872,9.0,9.5,10.0,10.5,11.5],[50,418,10.059,0.926,8.75,9.5,10.0,10.5,11.5],[55,574,9.941,0.936,8.5,9.5,10.0,10.5,11.5],[60,620,9.86,0.951,8.5,9.25,10.0,10.5,11.5],[65,542,9.76,0.939,8.25,9.0,10.0,10.5,11.5],[70,383,9.702,0.934,8.3,9.0,9.5,10.3,11.5],[75,208,9.638,0.981,8.25,9.0,9.5,10.35,11.5],[80,76,9.585,1.039,8.0,9.0,9.5,10.5,11.12],[85,17,9.488,1.214,7.8,8.75,9.25,10.25,11.5]],"Subjectieve klachten|M":[[40,53,10.182,0.908,9.0,9.5,10.25,10.5,11.35],[45,115,9.94,0.889,8.5,9.5,10.0,10.5,11.06],[50,221,9.868,0.918,8.5,9.25,10.0,10.5,11.0],[55,303,9.75,0.936,8.32,9.0,10.0,10.5,11.0],[60,361,9.678,0.924,8.25,9.0,9.75,10.25,11.0],[65,318,9.578,0.9,8.0,9.0,9.5,10.0,11.0],[70,238,9.524,0.844,8.23,9.0,9.5,10.0,11.0],[75,123,9.472,0.902,8.0,9.0,9.5,10.0,11.0],[80,48,9.443,0.991,8.0,8.94,9.5,10.0,11.0]],"Subjectieve klachten|F":[[40,37,10.554,0.851,9.46,10.0,10.5,11.0,12.1],[45,115,10.359,0.804,9.21,10.0,10.25,11.0,11.82],[50,197,10.273,0.89,9.0,9.83,10.0,10.5,12.0],[55,271,10.155,0.891,9.0,9.5,10.0,10.5,12.0],[60,259,10.114,0.932,8.5,9.5,10.0,10.5,12.0],[65,224,10.018,0.935,8.5,9.5,10.0,10.5,11.75],[70,145,9.994,1.001,8.5,9.25,10.0,10.5,11.95],[75,85,9.878,1.045,8.5,9.0,10.0,10.5,11.75],[80,28,9.829,1.093,8.5,9.0,9.75,10.62,11.5]],"Psychiatrie|A":[[40,62,10.028,0.821,8.76,9.5,10.0,10.5,11.5],[45,140,9.935,1.004,8.0,9.45,10.0,10.5,11.5],[50,241,9.895,0.992,8.0,9.5,10.0,10.5,11.5],[55,327,9.817,0.978,8.1,9.0,10.0,10.5,11.0],[60,315,9.813,0.928,8.44,9.0,10.0,10.5,11.0],[65,234,9.768,0.89,8.5,9.0,9.78,10.45,11.0],[70,125,9.741,0.904,8.29,9.25,9.75,10.08,11.0],[75,59,9.544,0.886,8.0,9.0,9.5,10.0,10.77],[80,28,9.414,1.063,7.84,8.5,9.5,10.0,10.89]],"Psychiatrie|M":[[40,34,9.963,0.833,8.82,9.31,10.0,10.44,11.5],[45,84,9.799,0.986,8.07,9.19,10.0,10.5,11.21],[50,147,9.739,0.958,8.0,9.0,10.0,10.5,11.0],[55,208,9.662,0.945,8.04,9.0,9.75,10.5,11.0],[60,199,9.674,0.887,8.25,9.0,9.75,10.4,11.0],[65,142,9.674,0.887,8.25,9.0,9.5,10.29,11.0],[70,68,9.642,0.838,8.04,9.0,9.5,10.0,11.0],[75,28,9.35,0.853,8.0,8.88,9.5,10.0,10.66],[80,15,9.2,0.846,7.92,8.5,9.25,9.75,10.5]],"Psychiatrie|F":[[40,28,10.107,0.815,8.84,9.5,10.0,10.55,11.5],[45,56,10.138,1.004,8.38,9.5,10.0,11.0,11.5],[50,94,10.138,0.999,8.32,9.5,10.0,10.5,11.65],[55,119,10.089,0.98,8.46,9.5,10.0,10.5,11.75],[60,116,10.051,0.951,8.5,9.5,10.0,10.5,11.75],[65,92,9.914,0.878,8.5,9.5,10.0,10.5,11.5],[70,57,9.858,0.97,8.5,9.3,10.0,10.3,11.6],[75,31,9.719,0.892,8.47,9.4,9.75,10.15,10.88]],"MCI|A":[[45,38,9.758,0.95,8.5,9.0,9.5,10.5,11.07],[50,93,9.855,0.896,8.5,9.3,9.75,10.5,11.0],[55,190,9.762,0.901,8.5,9.0,9.75,10.5,11.0],[60,329,9.649,0.93,8.25,9.0,9.5,10.0,11.0],[65,425,9.525,0.945,8.0,9.0,9.5,10.0,11.0],[70,402,9.466,0.927,8.0,9.0,9.5,10.0,11.0],[75,254,9.388,0.935,8.0,9.0,9.5,10.0,11.0],[80,108,9.368,0.921,7.87,9.0,9.5,10.0,11.0],[85,26,9.112,1.173,7.39,8.31,9.0,10.0,11.06]],"MCI|M":[[45,29,9.631,0.864,8.5,9.0,9.5,10.5,11.0],[50,64,9.753,0.868,8.5,9.0,9.5,10.5,11.0],[55,121,9.622,0.838,8.5,9.0,9.5,10.0,11.0],[60,202,9.514,0.938,8.0,9.0,9.5,10.0,11.0],[65,265,9.335,0.931,8.0,8.8,9.0,10.0,11.0],[70,257,9.294,0.936,8.0,8.75,9.12,10.0,11.0],[75,167,9.23,0.909,8.0,8.62,9.0,9.9,11.0],[80,72,9.313,0.922,7.78,8.95,9.38,10.0,11.0],[85,17,9.124,1.106,7.69,8.25,9.0,10.0,10.7]],"MCI|F":[[50,29,10.082,0.932,9.0,9.5,10.0,11.0,11.8],[55,69,10.007,0.959,8.5,9.5,10.0,11.0,11.5],[60,127,9.865,0.878,8.5,9.25,10.0,10.5,11.35],[65,160,9.841,0.884,8.5,9.19,10.0,10.5,11.5],[70,145,9.771,0.829,8.55,9.0,9.8,10.0,11.0],[75,87,9.691,0.913,8.32,9.0,9.5,10.0,11.0],[80,36,9.476,0.92,8.19,9.0,9.5,10.0,11.0]],"Probable AD|A":[[45,48,9.286,1.383,6.35,8.5,9.5,10.25,10.91],[50,192,9.42,1.406,6.59,8.75,9.92,10.5,11.0],[55,393,9.395,1.334,6.9,8.75,9.5,10.5,11.0],[60,631,9.39,1.293,7.0,8.62,9.5,10.25,11.0],[65,777,9.365,1.174,7.29,8.6,9.5,10.0,11.0],[70,789,9.309,1.145,7.25,8.5,9.5,10.0,11.0],[75,600,9.205,1.105,7.25,8.5,9.18,10.0,11.0],[80,325,9.025,1.176,7.0,8.3,9.0,9.8,11.0],[85,103,8.733,1.181,7.0,8.0,9.0,9.5,10.25]],"Probable AD|M":[[45,17,9.576,1.108,8.0,9.0,9.5,10.5,11.1],[50,94,9.486,1.363,6.91,9.0,9.5,10.5,11.26],[55,191,9.404,1.306,7.0,8.78,9.5,10.5,11.0],[60,306,9.273,1.281,7.0,8.5,9.5,10.0,11.0],[65,368,9.176,1.161,7.0,8.5,9.0,10.0,11.0],[70,376,9.038,1.132,7.0,8.5,9.0,10.0,10.62],[75,294,8.949,1.058,7.0,8.33,9.0,9.63,10.5],[80,164,8.728,1.118,7.0,8.0,9.0,9.5,10.5],[85,52,8.449,1.076,6.89,8.0,8.62,9.0,9.86]],"Probable AD|F":[[45,31,9.126,1.506,6.0,8.25,10.0,10.08,10.62],[50,98,9.356,1.449,6.0,8.5,10.0,10.5,11.0],[55,202,9.386,1.363,6.76,8.5,9.5,10.5,11.0],[60,325,9.5,1.296,7.0,9.0,9.58,10.5,11.16],[65,409,9.534,1.161,7.5,9.0,9.5,10.25,11.5],[70,413,9.556,1.102,7.5,9.0,9.5,10.25,11.0],[75,306,9.451,1.095,7.56,9.0,9.5,10.0,11.0],[80,161,9.328,1.159,7.5,8.75,9.5,10.0,11.0],[85,51,9.023,1.222,7.75,8.38,9.0,9.75,11.0]],"DLB|A":[[55,23,7.897,1.352,6.3,7.0,8.0,8.32,9.95],[60,64,7.875,1.093,6.5,7.0,8.0,8.5,9.5],[65,102,7.792,1.114,6.11,7.0,7.75,8.5,9.5],[70,119,7.7,1.066,6.09,7.0,7.5,8.5,9.5],[75,88,7.58,1.093,6.04,7.0,7.38,8.5,9.72],[80,49,7.613,1.089,6.5,7.0,7.25,8.5,9.45]],"DLB|M":[[55,20,7.682,1.086,6.21,7.0,7.5,8.31,9.53],[60,53,7.725,0.976,6.4,7.0,7.75,8.5,9.5],[65,80,7.611,0.979,6.09,7.0,7.5,8.3,9.5],[70,91,7.587,1.042,6.05,7.0,7.5,8.3,9.4],[75,68,7.466,1.059,6.04,6.95,7.0,8.0,9.0],[80,39,7.641,1.176,6.45,7.0,7.0,8.5,9.83]],"DLB|F":[[65,22,8.448,1.337,6.53,7.64,8.5,9.38,10.0],[70,28,8.068,1.081,6.5,7.44,8.12,8.57,9.82],[75,20,7.965,1.147,6.47,7.19,7.62,8.57,10.0]],"FTD|A":[[45,23,9.962,0.801,8.55,9.5,10.0,10.5,11.0],[50,63,9.947,1.11,8.5,9.28,10.0,10.5,11.95],[55,131,9.821,1.004,8.5,9.12,9.75,10.5,11.38],[60,176,9.649,0.992,8.5,9.0,9.5,10.0,11.25],[65,181,9.552,0.88,8.3,9.0,9.5,10.0,11.0],[70,123,9.43,0.851,8.0,9.0,9.5,10.0,10.95],[75,68,9.465,0.844,8.0,9.0,9.5,10.0,11.0],[80,25,9.264,0.837,8.0,8.5,9.5,10.0,10.4]],"FTD|M":[[50,36,9.869,0.939,8.94,9.25,9.88,10.25,11.0],[55,72,9.728,0.94,8.5,9.0,9.5,10.25,11.0],[60,101,9.566,0.934,8.5,9.0,9.5,10.0,11.0],[65,109,9.477,0.854,8.0,9.0,9.5,10.0,10.9],[70,81,9.39,0.828,8.0,9.0,9.5,10.0,10.5],[75,48,9.346,0.821,8.0,9.0,9.5,10.0,10.5],[80,20,9.152,0.873,7.99,8.5,9.0,10.0,10.5]],"FTD|F":[[50,27,10.051,1.316,8.15,9.4,10.0,10.75,12.35],[55,59,9.934,1.074,8.5,9.28,10.0,10.5,11.77],[60,75,9.761,1.062,8.5,9.0,9.5,10.5,11.4],[65,72,9.666,0.913,8.5,9.0,9.5,10.5,11.0],[70,42,9.507,0.898,8.5,8.85,9.5,10.0,11.0],[75,20,9.75,0.852,8.48,9.38,9.88,10.0,11.03]],"VaD|A":[[55,24,9.356,1.198,7.15,8.79,9.46,10.5,10.5],[60,39,9.346,1.107,7.45,8.62,9.5,10.25,10.55],[65,48,9.019,1.179,6.67,8.5,9.0,9.62,10.5],[70,61,8.871,1.066,7.25,8.08,9.0,9.5,10.5],[75,50,8.737,1.168,6.82,8.0,8.62,9.5,11.0],[80,33,8.804,1.198,7.11,8.0,8.75,9.5,11.1]],"VaD|M":[[55,15,9.196,1.401,6.7,8.5,9.5,10.25,10.65],[60,27,9.164,1.2,7.15,8.5,9.42,10.0,10.85],[65,31,8.801,1.26,6.5,8.17,9.0,9.5,10.75],[70,40,8.72,1.075,6.74,8.0,8.92,9.5,10.21],[75,31,8.584,1.145,6.62,8.0,8.5,9.25,10.58],[80,21,8.672,1.093,7.25,8.0,8.5,9.0,11.0]],"VaD|F":[[65,17,9.417,0.922,8.37,8.5,9.25,10.5,10.5],[70,21,9.159,1.011,7.83,8.5,9.0,9.5,10.5],[75,19,8.986,1.194,7.21,8.5,9.0,9.5,11.27]],"Dementie anders|A":[[50,21,9.383,1.114,7.0,9.0,9.5,10.0,10.5],[55,48,9.387,1.101,7.77,8.5,9.5,10.0,11.19],[60,74,9.53,1.036,7.93,9.0,9.5,10.0,11.34],[65,100,9.376,1.017,8.0,8.5,9.25,10.0,11.1],[70,88,9.313,1.018,7.5,8.5,9.34,10.0,11.0],[75,68,9.099,1.0,7.5,8.5,9.0,9.81,10.56],[80,27,9.089,0.98,7.5,8.5,9.0,9.88,10.35]],"Dementie anders|M":[[50,17,9.415,1.046,7.6,9.0,9.5,10.0,10.65],[55,34,9.316,1.074,7.78,8.5,9.5,10.0,11.34],[60,47,9.483,1.025,7.86,8.75,9.5,10.0,11.17],[65,54,9.286,0.984,8.0,8.5,9.0,10.0,11.0],[70,45,9.222,1.046,7.5,8.5,9.0,10.0,10.95],[75,33,8.868,1.032,7.3,8.4,9.0,9.5,10.6],[80,15,8.86,1.205,7.35,7.95,8.5,9.75,10.65]],"Dementie anders|F":[[60,27,9.611,1.07,8.15,9.0,9.5,10.25,11.37],[65,46,9.481,1.056,8.12,8.75,9.34,10.0,11.4],[70,43,9.408,0.992,8.5,8.75,9.38,10.0,11.41],[75,35,9.317,0.932,8.2,8.75,9.5,10.0,10.53]],"Neurologie anders|A":[[40,27,9.914,0.959,8.4,9.5,10.0,10.34,11.5],[45,36,9.803,1.004,7.88,9.44,10.0,10.41,11.5],[50,67,9.453,1.177,7.36,8.75,9.5,10.0,11.0],[55,96,9.384,1.055,7.5,8.75,9.5,10.0,11.0],[60,134,9.382,1.029,7.5,8.75,9.5,10.0,11.0],[65,128,9.339,0.951,7.65,8.5,9.5,10.0,11.0],[70,99,9.268,0.951,7.5,8.5,9.5,10.0,10.5],[75,52,9.132,0.91,7.5,8.5,9.12,9.81,10.5],[80,22,9.232,0.747,8.03,8.81,9.15,9.88,10.29]],"Neurologie anders|M":[[40,20,9.665,0.891,8.21,9.19,10.0,10.0,10.55],[45,23,9.567,1.019,7.55,9.0,10.0,10.12,10.5],[50,42,9.39,1.04,7.5,8.56,9.5,10.0,10.74],[55,64,9.359,0.965,7.54,8.5,9.5,10.0,11.0],[60,89,9.301,0.952,7.6,8.5,9.5,10.0,10.9],[65,89,9.222,0.965,7.5,8.5,9.5,10.0,10.5],[70,63,9.13,0.929,7.28,8.5,9.25,10.0,10.48],[75,31,9.068,0.911,7.25,8.5,9.0,9.62,10.28]],"Neurologie anders|F":[[50,25,9.559,1.393,7.1,9.0,10.0,10.3,11.4],[55,32,9.434,1.231,7.28,9.0,9.5,10.0,11.0],[60,45,9.543,1.161,7.6,9.0,9.67,10.0,11.0],[65,39,9.605,0.873,8.22,9.0,9.67,10.0,11.0],[70,36,9.508,0.955,7.9,9.0,9.58,10.0,11.0],[75,21,9.227,0.923,7.6,9.0,9.25,10.0,10.5]]},"thetaPct":{"Subjectieve klachten|A":[[40,31,7.524,3.082,3.25,5.25,7.5,9.5,13.0],[45,84,8.377,6.649,3.06,5.0,7.4,10.0,15.0],[50,144,8.569,5.918,3.0,5.0,7.6,10.0,16.7],[55,200,8.593,6.019,3.0,5.0,7.33,10.0,19.05],[60,206,8.454,5.193,3.0,5.0,7.0,10.0,20.0],[65,177,8.771,5.522,3.0,5.0,7.0,10.0,22.0],[70,117,8.981,5.412,3.63,5.0,7.2,10.3,22.2],[75,56,9.628,5.471,4.22,5.51,8.76,11.62,22.0],[80,16,9.343,5.412,4.7,5.51,8.0,11.62,17.5]],"Subjectieve klachten|M":[[40,16,7.827,3.577,2.85,5.3,7.85,10.0,13.5],[45,35,8.48,3.844,2.83,6.0,8.0,10.5,14.3],[50,73,8.757,4.409,3.0,6.0,8.0,11.0,18.2],[55,111,8.673,4.869,3.0,5.02,8.0,10.2,20.0],[60,125,9.043,5.4,3.08,5.14,7.5,10.3,22.0],[65,100,9.389,5.752,3.85,5.0,8.0,11.0,23.03],[70,63,10.247,6.0,5.0,6.0,8.3,12.5,24.8],[75,28,10.307,5.938,5.0,5.0,9.0,12.25,23.6]],"Subjectieve klachten|F":[[40,15,7.2,2.534,3.85,5.5,7.0,8.0,11.6],[45,49,8.304,8.122,3.5,5.0,7.0,9.0,15.0],[50,71,8.377,7.175,3.0,5.0,7.25,9.72,15.0],[55,89,8.492,7.23,3.0,4.75,7.0,9.85,18.0],[60,81,7.546,4.746,3.0,4.1,7.0,9.0,16.0],[65,77,7.967,5.133,3.0,4.75,7.0,9.0,16.4],[70,54,7.504,4.228,3.0,5.0,6.22,9.0,15.0],[75,28,8.949,4.975,3.97,5.92,7.25,10.25,15.65]],"Psychiatrie|A":[[40,27,9.363,5.23,2.86,5.0,9.0,15.0,17.49],[45,48,9.354,5.723,2.87,5.07,7.9,13.1,17.47],[50,85,8.937,7.955,2.84,5.0,7.0,10.0,17.57],[55,112,9.447,7.486,3.04,5.22,7.55,11.12,22.62],[60,110,9.069,7.139,3.13,5.35,7.0,10.0,20.37],[65,79,9.45,5.321,3.95,6.2,8.0,10.55,21.75],[70,37,9.985,8.984,4.0,6.5,7.1,10.0,25.6],[75,16,13.608,12.767,4.75,6.54,9.0,15.0,34.5]],"Psychiatrie|M":[[45,25,9.686,6.459,2.84,5.0,9.0,13.0,17.03],[50,46,10.269,10.107,2.85,5.0,7.46,12.75,26.55],[55,58,10.662,9.435,3.0,5.35,8.0,13.0,25.47],[60,55,10.063,9.219,3.47,5.0,7.32,11.5,25.06],[65,37,9.662,5.999,4.0,5.5,8.0,11.0,24.2],[70,16,8.162,6.003,3.38,4.75,6.75,10.07,15.25]],"Psychiatrie|F":[[45,23,8.994,4.918,3.2,6.0,7.8,12.5,17.53],[50,39,7.367,3.77,2.95,5.0,6.2,8.65,16.0],[55,54,8.143,4.276,3.16,5.25,7.0,10.0,16.0],[60,55,8.074,3.985,3.16,6.0,7.0,10.0,15.24],[65,42,9.263,4.71,3.55,6.45,8.3,10.0,18.84],[70,21,11.374,10.657,6.0,7.0,8.0,10.0,25.0]],"MCI|A":[[50,27,8.423,3.702,4.0,5.62,8.0,11.0,14.4],[55,59,9.302,5.213,3.86,6.0,9.0,11.0,18.13],[60,110,9.392,5.582,3.54,6.0,8.0,12.0,18.72],[65,153,11.087,8.094,3.56,6.0,8.0,14.0,26.6],[70,159,12.028,9.251,3.86,6.24,8.0,15.0,30.2],[75,110,13.373,10.709,3.94,7.0,8.88,16.67,36.1],[80,53,13.699,11.582,4.0,6.23,8.5,16.0,41.6]],"MCI|M":[[50,18,8.355,3.695,4.0,4.5,8.5,10.75,13.51],[55,36,10.114,5.856,4.0,6.0,9.0,11.5,19.48],[60,67,10.215,6.356,4.0,6.0,9.0,12.34,20.7],[65,100,12.211,8.946,3.9,7.0,9.0,15.0,30.0],[70,107,13.201,10.159,4.0,7.0,8.8,15.5,35.7],[75,77,14.578,11.646,3.98,7.0,9.9,19.0,44.2],[80,36,15.513,12.927,4.75,7.0,9.95,19.0,44.25]],"MCI|F":[[55,23,8.032,3.786,2.42,5.12,7.5,11.0,14.75],[60,43,8.11,3.824,3.47,5.0,7.5,11.5,15.0],[65,53,8.968,5.668,3.49,5.0,7.5,11.0,18.34],[70,52,9.616,6.469,3.56,5.0,7.75,12.1,23.7],[75,33,10.561,7.544,3.6,5.02,7.5,12.3,25.99],[80,17,9.858,6.879,3.6,5.0,8.0,12.3,23.6]],"Probable AD|A":[[50,68,18.002,8.405,6.17,11.0,18.0,23.25,30.68],[55,162,18.191,9.133,6.0,11.0,16.99,25.0,33.0],[60,249,18.499,11.707,4.78,10.1,16.0,23.4,38.0],[65,291,17.429,11.72,4.29,9.74,15.0,22.0,38.25],[70,289,18.102,13.611,4.62,9.0,15.0,21.0,48.0],[75,239,18.089,13.542,4.39,8.65,15.0,21.68,50.0],[80,152,20.858,15.925,4.61,9.23,15.5,27.0,56.91],[85,60,21.467,16.815,4.0,8.72,16.0,27.75,59.28]],"Probable AD|M":[[50,35,18.573,9.246,6.35,11.25,18.22,25.0,30.84],[55,74,18.856,10.485,4.33,11.0,17.05,25.0,36.05],[60,120,18.671,12.565,4.19,10.0,15.57,25.0,40.25],[65,147,17.551,12.595,4.14,9.09,14.37,22.5,39.67],[70,152,18.803,14.58,4.64,9.0,15.0,24.0,50.42],[75,130,20.524,15.141,5.0,9.35,15.09,28.35,52.49],[80,78,25.352,17.584,5.42,11.5,21.18,37.12,60.6],[85,34,28.059,17.766,8.62,13.5,23.7,42.45,61.75]],"Probable AD|F":[[50,33,17.396,7.506,6.35,11.0,17.65,22.0,30.46],[55,88,17.632,7.838,6.73,11.0,16.95,23.0,31.0],[60,129,18.339,10.896,6.0,11.0,16.99,23.0,34.6],[65,144,17.305,10.796,4.75,10.0,15.0,22.0,33.85],[70,137,17.324,12.454,4.62,9.0,15.0,20.27,40.8],[75,109,15.184,10.708,4.0,8.0,13.0,19.0,38.04],[80,74,16.122,12.414,4.0,8.04,13.0,19.52,42.05],[85,26,12.848,10.692,3.62,5.0,9.1,16.0,38.12]],"DLB|A":[[60,22,33.109,14.245,14.25,22.75,31.0,44.0,56.75],[65,31,31.794,15.149,9.5,20.7,31.0,39.5,59.5],[70,33,30.582,14.38,11.6,20.4,31.0,38.0,59.0],[75,26,29.162,14.313,9.5,19.25,27.5,38.96,45.8],[80,17,28.312,13.648,9.04,15.0,32.0,39.11,46.08]],"DLB|M":[[60,21,33.781,14.235,14.0,28.0,31.0,46.0,57.0],[65,27,31.504,14.192,7.7,21.5,31.0,39.5,55.5],[70,28,29.722,13.634,10.1,20.3,31.0,38.12,53.85],[75,19,27.411,12.65,7.7,17.5,24.2,38.8,44.0]],"FTD|A":[[50,23,8.483,4.66,2.2,5.9,7.0,9.21,16.0],[55,51,9.056,8.582,3.05,5.0,7.0,10.0,18.59],[60,69,9.944,9.406,3.04,5.0,7.0,11.0,21.6],[65,64,10.782,11.25,3.1,5.0,7.0,11.25,27.1],[70,39,11.413,11.207,3.9,5.05,8.0,12.5,30.15],[75,20,12.163,12.271,4.6,5.0,8.25,14.0,31.3]],"FTD|M":[[55,32,10.272,10.281,3.06,5.0,7.0,11.08,19.94],[60,47,11.335,10.865,3.03,5.5,8.0,13.0,26.2],[65,46,12.326,12.879,3.02,5.0,7.5,13.0,44.12],[70,31,12.406,12.315,3.5,5.25,9.5,13.0,38.75],[75,16,12.722,13.581,4.25,5.0,8.25,12.25,36.5]],"FTD|F":[[55,19,7.009,3.938,3.27,5.0,6.0,7.65,15.31],[60,22,6.973,3.788,3.52,5.0,5.9,8.3,14.75],[65,18,6.834,2.645,3.92,5.0,6.0,8.3,10.6]],"VaD|A":[[60,16,16.635,15.519,4.81,8.0,12.46,17.25,42.75],[65,25,17.878,17.641,5.2,8.0,12.0,17.3,61.52],[70,28,21.444,17.021,6.18,9.02,17.15,28.5,58.65],[75,25,22.881,17.461,5.76,9.85,18.0,30.0,61.8]],"VaD|M":[[65,19,20.35,19.558,7.33,8.0,13.0,20.5,66.4],[70,20,23.93,19.164,7.86,8.77,17.5,30.5,66.2],[75,17,26.335,19.815,7.44,9.85,22.0,32.0,66.8]],"Dementie anders|A":[[55,22,12.348,12.313,3.0,5.1,7.5,12.75,38.53],[60,36,13.291,11.556,2.84,5.3,8.95,15.09,38.25],[65,39,15.104,12.974,2.99,6.0,10.0,17.68,40.0],[70,30,16.533,12.881,2.93,9.03,13.0,18.84,44.05],[75,16,17.823,15.041,2.97,10.0,12.55,18.55,49.75]],"Dementie anders|M":[[55,16,9.766,8.097,2.75,4.75,7.5,11.32,28.4],[60,26,12.099,9.888,2.53,5.25,8.95,15.0,31.6],[65,25,14.607,12.315,3.0,6.56,10.0,15.37,36.85],[70,18,16.639,13.19,2.91,9.03,13.0,18.84,40.1]],"Neurologie anders|A":[[50,18,11.056,10.625,3.83,6.0,7.5,10.75,24.5],[55,23,11.677,10.571,3.4,5.8,7.0,14.0,28.61],[60,33,14.202,12.079,2.8,6.0,11.0,19.0,42.6],[65,36,14.169,10.638,2.97,7.75,11.0,19.27,36.5],[70,30,14.749,11.278,2.58,8.05,11.0,21.25,38.3],[75,18,13.304,9.055,3.9,7.83,10.85,17.25,30.49]],"Neurologie anders|M":[[55,15,7.821,3.908,3.2,4.54,7.0,10.0,14.0],[60,22,13.45,11.306,3.36,6.25,10.15,14.0,40.2],[65,24,13.967,11.005,3.3,6.52,11.5,18.25,38.6],[70,20,16.063,11.919,3.23,8.09,12.5,22.0,41.2]]}},"reactivity":{"Subjectieve klachten":[1158,97.4,2.6,0.0],"Psychiatrie":[594,97.3,2.4,0.3],"MCI":[687,91.7,8.0,0.3],"Probable AD":[1460,71.4,27.3,1.4],"DLB":[209,22.5,71.3,6.2],"FTD":[287,94.1,5.9,0.0],"VaD":[107,65.4,34.6,0.0],"Dementie anders":[166,82.5,16.9,0.6],"Neurologie anders":[245,84.9,13.9,1.2]}};
 
 /* ==================== normatieve vergelijking ================
- * Referentiewaarden komen uit een eigen bestand; brAIn levert geen normen mee.
+ * Referentiewaarden komen uit een eigen bestand; BrainVibes levert geen normen mee.
  * De stratificatie is een schuivend leeftijdsvenster: voor elke maat worden
  * alleen proefpersonen binnen ±N jaar van de patiënt gebruikt. Dat is
  * eerlijker dan brede leeftijdsklassen, waarin iemand van 64 en van 45 in
@@ -2069,6 +3043,21 @@ function patientAgeFrom(edf){
   const rec = new Date(yy > 70 ? 1900+yy : 2000+yy, +d[2]-1, +d[1]);
   const age = (rec - born)/(365.2425*24*3600*1000);
   return age > 0 && age < 120 ? age : null;
+}
+
+function picStats(group, sex, age){
+  const rows = ADC_PICSCORE[`${group}|${sex || 'A'}`] || ADC_PICSCORE[`${group}|A`];
+  if (!rows || !rows.length) return null;
+  let lo = null, hi = null;
+  for (const r of rows){
+    if (r[0] <= age && (!lo || r[0] > lo[0])) lo = r;
+    if (r[0] >= age && (!hi || r[0] < hi[0])) hi = r;
+  }
+  if (!lo && !hi) return null;
+  if (!lo) lo = hi; if (!hi) hi = lo;
+  const t = (hi[0] === lo[0]) ? 0 : (age - lo[0])/(hi[0] - lo[0]);
+  const mix = i => lo[i] + (hi[i] - lo[i])*t;
+  return {n: Math.round(mix(1)), mean: mix(2), sd: mix(3)};
 }
 
 function adcStats(measure, group, sex, age){
@@ -2226,7 +3215,7 @@ function showNorms(){
       `<td class="${st.n < 30 ? 'rej' : 'dim'}">${st.n}</td>` +
       `<td style="color:${col}">${z >= 0 ? '+' : ''}${z.toFixed(2)}</td>` +
       `<td class="dim">${pc.toFixed(0)}</td></tr>`;
-    zrows.push({label: it.label, z, v: it.v, unit: it.unit, mean: st.mean, sd: st.sd, dir: it.dir});
+    zrows.push({label: it.label, z, v: it.v, unit: it.unit, mean: st.mean, sd: st.sd, dir: it.dir, n: st.n});
     if (st.extrap) warns.push(`Leeftijd ${age.toFixed(0)} valt buiten de referentiecellen (${st.ageLo}–${st.ageHi}); waarden zijn van de dichtstbijzijnde cel.`);
   });
   html += '</tbody></table></div>';
@@ -2253,9 +3242,15 @@ function showNorms(){
 }
 
 /**
- * z-scores op één lijn. De banden zijn ±1 en ±2 SD van de referentiegroep;
- * die staan erbij omdat een kaal z-getal makkelijk als absoluut oordeel wordt
- * gelezen terwijl het volledig van de gekozen referentie afhangt.
+ * z-scores verticaal, met het betrouwbaarheidsinterval van de REFERENTIE.
+ *
+ * Het interval hoort niet bij de patiëntwaarde — dat is één meting zonder
+ * eigen spreiding — maar bij de schatting van het referentiegemiddelde. Met
+ * n proefpersonen is de standaardfout van dat gemiddelde 1/sqrt(n) in
+ * z-eenheden, en de onzekerheid in de SD zelf ongeveer 1/sqrt(2n). Bij
+ * n=133 levert dat een band van ruwweg ±0,17 z; bij n=20 is die ruim twee
+ * keer zo breed. Zo is zichtbaar wanneer een z-score op weinig referentie
+ * rust.
  */
 function drawZPlot(rows, grp, age, sex){
   const host = el('normPlot');
@@ -2264,50 +3259,86 @@ function drawZPlot(rows, grp, age, sex){
   const c = document.createElement('canvas');
   host.appendChild(c);
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = Math.max(340, host.clientWidth || 640), H = 40 + rows.length*32;
+  const W = Math.min(560, Math.max(320, host.clientWidth || 520)), H = 250;
   c.width = Math.round(W*dpr); c.height = Math.round(H*dpr);
-  c.style.width = '100%'; c.style.height = H + 'px';
+  c.style.width = W + 'px'; c.style.height = H + 'px';
   const g = c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#0C1315'; g.fillRect(0, 0, W, H);
 
-  const L = 168, R = 26, plotW = W - L - R;
-  const X = z => L + (Math.max(-4, Math.min(4, z)) + 4)/8*plotW;
+  const L = 44, R = 18, T = 20, B = 56;
+  const pw = W - L - R, ph = H - T - B;
+  const ZMAX = 4;
+  const Y = z => T + ph/2 - Math.max(-ZMAX, Math.min(ZMAX, z))/ZMAX*(ph/2);
+  const X = i => L + pw*(i + 0.5)/rows.length;
 
+  // banden: ±1 en ±2 SD
   g.fillStyle = 'rgba(71,199,193,0.09)';
-  g.fillRect(X(-2), 16, X(2)-X(-2), H-34);
-  g.fillRect(X(-1), 16, X(1)-X(-1), H-34);
-  g.strokeStyle = 'rgba(230,236,234,0.35)'; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(X(0), 16); g.lineTo(X(0), H-20); g.stroke();
+  g.fillRect(L, Y(2), pw, Y(-2) - Y(2));
+  g.fillRect(L, Y(1), pw, Y(-1) - Y(1));
 
   g.font = '9.5px "IBM Plex Mono", monospace';
-  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#5C6E71';
-  [-4,-3,-2,-1,0,1,2,3,4].forEach(z => g.fillText(z > 0 ? '+'+z : String(z), X(z), H-17));
+  g.textBaseline = 'middle'; g.textAlign = 'right';
+  for (let z=-4; z<=4; z++){
+    g.strokeStyle = z === 0 ? 'rgba(230,236,234,0.34)' : 'rgba(230,236,234,0.07)';
+    g.beginPath(); g.moveTo(L, Y(z)+0.5); g.lineTo(L+pw, Y(z)+0.5); g.stroke();
+    g.fillStyle = z === 0 ? '#8DA0A2' : '#5C6E71';
+    g.fillText(z > 0 ? '+'+z : String(z), L-7, Y(z));
+  }
+  g.save();
+  g.translate(11, T + ph/2); g.rotate(-Math.PI/2);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#8DA0A2';
+  g.fillText('z-score', 0, 0);
+  g.restore();
 
   rows.forEach((r, i) => {
-    const y = 30 + i*32;
-    g.textAlign = 'right'; g.textBaseline = 'middle';
-    g.font = '10.5px "IBM Plex Mono", monospace'; g.fillStyle = '#E6ECEA';
-    g.fillText(r.label, L-10, y-5);
-    g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#5C6E71';
-    g.fillText(`${r.v.toFixed(2)} ${r.unit} \u00b7 ref ${r.mean.toFixed(2)}`, L-10, y+7);
-
-    const clamped = Math.abs(r.z) > 4;
+    const x = X(i);
     const b = r.dir ? r.z*r.dir : Math.abs(r.z);
     const col = b >= 2 ? '#E0705E' : b >= 1 ? '#E8A33D' : '#47C7C1';
+
+    // 95%-interval van de referentieschatting, uitgedrukt in z
+    const n = r.n || 0;
+    if (n >= 3){
+      const seMean = 1/Math.sqrt(n);
+      const seSd = Math.abs(r.z)/Math.sqrt(2*n);
+      const half = 1.96*Math.sqrt(seMean*seMean + seSd*seSd);
+      g.fillStyle = 'rgba(230,236,234,0.13)';
+      g.fillRect(x-13, Y(r.z + half), 26, Y(r.z - half) - Y(r.z + half));
+      g.strokeStyle = 'rgba(230,236,234,0.32)'; g.lineWidth = 1;
+      [r.z + half, r.z - half].forEach(v => {
+        g.beginPath(); g.moveTo(x-13, Y(v)+0.5); g.lineTo(x+13, Y(v)+0.5); g.stroke();
+      });
+    }
+
     g.strokeStyle = col; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(X(0), y); g.lineTo(X(r.z), y); g.stroke();
+    g.beginPath(); g.moveTo(x, Y(0)); g.lineTo(x, Y(r.z)); g.stroke();
     g.fillStyle = col;
-    g.beginPath(); g.arc(X(r.z), y, 4.5, 0, 2*Math.PI); g.fill();
-    g.font = '9.5px "IBM Plex Mono", monospace';
-    g.textAlign = r.z < 0 ? 'right' : 'left';
-    g.fillText((r.z >= 0 ? '+' : '') + r.z.toFixed(2) + (clamped ? ' (afgekapt)' : ''),
-               X(r.z) + (r.z < 0 ? -9 : 9), y);
+    g.beginPath(); g.arc(x, Y(r.z), 5, 0, 2*Math.PI); g.fill();
+
+    g.font = '10px "IBM Plex Mono", monospace';
+    g.textAlign = 'center'; g.textBaseline = r.z >= 0 ? 'bottom' : 'top';
+    g.fillText((r.z >= 0 ? '+' : '') + r.z.toFixed(2), x, Y(r.z) + (r.z >= 0 ? -9 : 9));
+
+    // labels onder de as
+    g.textBaseline = 'top'; g.fillStyle = '#E6ECEA';
+    g.font = '10px "IBM Plex Mono", monospace';
+    const woorden = r.label.split(' ');
+    let regel = '', regels = [];
+    woorden.forEach(w => {
+      if ((regel + ' ' + w).trim().length > 14){ regels.push(regel.trim()); regel = w; }
+      else regel += ' ' + w;
+    });
+    if (regel.trim()) regels.push(regel.trim());
+    regels.slice(0, 2).forEach((t, k) => g.fillText(t, x, T + ph + 6 + k*11));
+    g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#5C6E71';
+    g.fillText(`${r.v.toFixed(1)} ${r.unit}`, x, T + ph + 6 + Math.min(2, regels.length)*11);
+    if (n) g.fillText(`n=${n}`, x, T + ph + 17 + Math.min(2, regels.length)*11);
   });
 
   g.textAlign = 'left'; g.textBaseline = 'top';
   g.font = '9px "IBM Plex Mono", monospace'; g.fillStyle = '#5C6E71';
-  g.fillText(`z t.o.v. ${grp}, ${age.toFixed(0)} jaar${sex ? ', ' + sex : ''} \u00b7 banden = \u00b11 en \u00b12 SD`, 4, 4);
+  g.fillText(`t.o.v. ${grp}, ${age.toFixed(0)} jaar${sex ? ', ' + sex : ''} \u00b7 ` +
+             'grijze band = 95% interval van de referentieschatting', L, 4);
 }
 
 function showNormsCsv(age, sex){
@@ -2364,13 +3395,24 @@ async function loadNorms(file){
 
 /* ==================== gesproken samenvatting ================
  * De uitspraak gaat uitdrukkelijk over de KWANTITATIEVE maten, niet over
- * het EEG als geheel: brAIn beoordeelt geen epileptiforme activiteit, geen
+ * het EEG als geheel: BrainVibes beoordeelt geen epileptiforme activiteit, geen
  * focale afwijkingen en geen asymmetrie. "Normaal EEG" is daarom een
  * uitspraak die dit programma niet kan doen en ook niet doet.
  */
 const nl = (x, d) => x.toFixed(d).replace('.', ',');
 // spraak: een los minteken wordt niet betrouwbaar uitgesproken
 const nlz = z => (z < 0 ? 'min ' : 'plus ') + Math.abs(z).toFixed(1).replace('.', ',');
+// Afkortingen fonetisch maken: een spraaksynthesizer spelt "AD" en "MCI"
+// letter voor letter, wat in een gesproken samenvatting onverstaanbaar is.
+const spreekbaar = g => String(g)
+  .replace(/Probable AD/i, 'waarschijnlijke ziekte van Alzheimer')
+  .replace(/Possible AD/i, 'mogelijke ziekte van Alzheimer')
+  .replace(/\bMCI\b/, 'milde cognitieve stoornis')
+  .replace(/\bDLB\b/, 'Lewy body dementie')
+  .replace(/\bFTD\b/, 'frontotemporale dementie')
+  .replace(/\bVaD\b/, 'vasculaire dementie')
+  .replace(/\bPPA\b/, 'primair progressieve afasie')
+  .toLowerCase();
 
 function describeZ(z, dir){
   const a = Math.abs(z), zij = z < 0 ? 'onder' : 'boven';
@@ -2379,6 +3421,101 @@ function describeZ(z, dir){
   const sterkte = a < 1.5 ? 'licht' : a < 2 ? 'duidelijk' : a < 3 ? 'sterk' : 'zeer sterk';
   return sterkte + ' ' + zij + ' het gemiddelde' +
     (gunstig && a >= 2 ? ', wat op zichzelf geen bevinding is' : '');
+}
+
+
+/**
+ * Differentiaaloverzicht: naïeve Bayes over de twee beschikbare maten,
+ * met de prevalentie in de database als prior.
+ *
+ * Dit is uitdrukkelijk GEEN classificatie. De groepen overlappen sterk —
+ * de alfapiek verschilt tussen AD en subjectieve klachten ongeveer 0,7 Hz
+ * bij een SD rond 1,0 — dus twee getallen kunnen ze niet scheiden. De
+ * posterior kansen worden daarom altijd getoond: die laten zien dat de
+ * bovenste drie meestal dicht bij elkaar liggen. Zonder die kansen zou een
+ * ranking meer zekerheid suggereren dan er is. De maten worden bovendien
+ * als onafhankelijk behandeld terwijl trage achtergrond en veel theta sterk
+ * samenhangen, waardoor het bewijs dubbel telt en de verschillen tussen
+ * groepen groter lijken dan ze zijn.
+ */
+function differentialRanking(age, sex){
+  const pdrF = S.pdr && S.pdr.res.medianF;
+  const ti = BAND_DEFS.findIndex(b => b[0] === 'theta');
+  const thetaP = bandMean(r => r.pct[ti]);
+  const pic = parseFloat(el('picScore').value);
+  const hasPic = isFinite(pic) && pic >= 0 && pic <= 12;
+  const used = [];
+  if (pdrF != null && isFinite(pdrF)) used.push('PDR-frequentie');
+  if (thetaP != null && isFinite(thetaP)) used.push('relatieve theta');
+  if (hasPic) used.push('plaatjesscore');
+  if (!used.length) return null;
+
+  const norm = (x, m, sd) => Math.exp(-0.5*((x-m)/sd)**2)/sd;
+  const out = [];
+  for (const g of ADC_NORMS.groups){
+    let logp = Math.log(ADC_PRIOR[g] || 0.01);
+    let ok = 0;
+    if (pdrF != null){
+      const st = adcStats('alphaPeak', g, sex, age);
+      if (st && st.sd > 0){ logp += Math.log(norm(pdrF, st.mean, st.sd) + 1e-12); ok++; }
+    }
+    if (thetaP != null){
+      const st = adcStats('thetaPct', g, sex, age);
+      if (st && st.sd > 0){ logp += Math.log(norm(thetaP, st.mean, st.sd) + 1e-12); ok++; }
+    }
+    if (hasPic){
+      const st = picStats(g, sex, age);
+      if (st && st.sd > 0){ logp += Math.log(norm(pic, st.mean, st.sd) + 1e-12); ok++; }
+    }
+    if (ok) out.push({g, logp});
+  }
+  if (out.length < 2) return null;
+  const mx = Math.max(...out.map(o => o.logp));
+  let sum = 0;
+  out.forEach(o => { o.p = Math.exp(o.logp - mx); sum += o.p; });
+  out.forEach(o => o.p /= sum);
+  out.sort((a,b) => b.p - a.p);
+
+  // hoe informatief is dit eigenlijk? vergelijk met de prior alleen
+  const top = out.slice(0, 3);
+  const priorTop = [...ADC_NORMS.groups].sort((a,b) => (ADC_PRIOR[b]||0) - (ADC_PRIOR[a]||0)).slice(0, 3);
+  const same = top.every((t, i) => t.g === priorTop[i]);
+  return {top, all: out, used, same, priorTop, pdrF, thetaP, pic: hasPic ? pic : null};
+}
+
+function renderDifferential(age, sex){
+  const dd = differentialRanking(age, sex);
+  const box = el('ddBox');
+  if (!dd){ box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+
+  const bars = dd.top.map(t => {
+    const w = Math.max(2, t.p*100);
+    return `<div class="ddrow">
+      <div class="ddname">${t.g}</div>
+      <div class="ddbar"><div style="width:${w.toFixed(1)}%"></div></div>
+      <div class="ddpct">${(t.p*100).toFixed(0)}%</div>
+      <div class="ddprior">prior ${((ADC_PRIOR[t.g]||0)*100).toFixed(0)}%</div>
+    </div>`;
+  }).join('');
+
+  const spread = dd.top[0].p - dd.top[2].p;
+  const notes = [];
+  notes.push(`Gebaseerd op ${dd.used.join(', ')}, met de prevalentie in de database als uitgangspunt.`);
+  if (dd.pic == null)
+    notes.push('<span style="color:var(--teal-dim)">De plaatjesscore is niet ingevuld. Die scheidt de groepen ' +
+      'aanzienlijk sterker dan de EEG-maten (6,4 bij subjectieve klachten tegen 2,8 bij Alzheimer) ' +
+      'en verandert deze rangschikking doorgaans meer dan het EEG zelf.</span>');
+  if (spread < 0.15)
+    notes.push('De bovenste drie liggen dicht bij elkaar: deze maten onderscheiden de groepen hier nauwelijks.');
+  if (dd.same)
+    notes.push('De volgorde is gelijk aan die van de prevalentie alleen — het EEG voegt in dit geval weinig toe aan wat de basisverdeling al zegt.');
+  notes.push('<span style="color:var(--ink-faint)">Dit is geen diagnose en geen classificatie. De diagnosegroepen overlappen sterk in deze twee maten, ' +
+    'en beide maten hangen onderling samen, waardoor het onderscheid hier optimistischer oogt dan het is. ' +
+    'Lees het als: bij welke groepen passen deze twee getallen, gegeven hoe vaak die groepen voorkomen.</span>');
+
+  box.innerHTML = `<div class="verdict-head"><span class="sec-title">Differentiaal — context, geen diagnose</span></div>
+    <div class="ddwrap">${bars}<div class="warn" style="padding:10px 0 0">${notes.join('<br>')}</div></div>`;
 }
 
 function buildVerdict(zrows, grp, age, sex){
@@ -2437,6 +3574,38 @@ function buildVerdict(zrows, grp, age, sex){
   if (D && D.pct >= 5){
     zin.splice(1, 0, `Bij de beoordeling is ${D.pct.toFixed(0)} procent van de epochs uitgesloten wegens doezelen.`);
   }
+  // focale bevindingen: alleen noemen wat is gevonden
+  const foc = [];
+  if (S.firda && S.firda.present)
+    foc.push(`frontale intermitterende ritmische delta rond ${nl(S.firda.medF, 1)} hertz in ` +
+      `${S.firda.pct.toFixed(0)} procent van de epochs`);
+  else if (S.firda && S.firda.continu)
+    foc.push('vrijwel continue frontale vertraging, wat geen firda is maar wel opvalt');
+  if (S.temporal && S.temporal.present)
+    foc.push(`temporale theta met overwicht ${S.temporal.zijde} in ${S.temporal.pct.toFixed(0)} procent van de epochs`);
+  if (S.lambda && S.lambda.present)
+    foc.push('mogelijk lambda-activiteit bij ogen open, een fysiologisch verschijnsel');
+  if (foc.length) zin.push('Focaal: ' + foc.join(', ') + '.');
+  else zin.push('Geen focale bijzonderheden in de geautomatiseerde toetsen.');
+  if (S.annScan && S.annScan.length)
+    zin.push('In de annotaties staat genoteerd: ' + S.annScan.map(f => f.label).join(', ') +
+      '. Beoordeel dat visueel.');
+
+  // differentiaal
+  const ddv = differentialRanking(age, sex);
+  if (ddv && ddv.top.length >= 2){
+    const spreiding = ddv.top[0].p - ddv.top[Math.min(2, ddv.top.length-1)].p;
+    if (spreiding < 0.15){
+      zin.push(`Deze maten passen ongeveer even goed bij ${spreekbaar(ddv.top[0].g)}, ` +
+        `${spreekbaar(ddv.top[1].g)} en ${ddv.top[2] ? spreekbaar(ddv.top[2].g) : ''}, ` +
+        'en onderscheiden die groepen dus niet.');
+    } else {
+      zin.push(`Van de diagnosegroepen in de database past ${spreekbaar(ddv.top[0].g)} het best, ` +
+        `met ${(ddv.top[0].p*100).toFixed(0)} procent, gevolgd door ${spreekbaar(ddv.top[1].g)} met ` +
+        `${(ddv.top[1].p*100).toFixed(0)} procent. Dat is context, geen diagnose.`);
+    }
+  }
+
   const spoken = zin.join(' ');
   S.verdict = spoken;
 
@@ -2445,8 +3614,11 @@ function buildVerdict(zrows, grp, age, sex){
     spoken.replace(/zetscore/g, 'z-score') +
     '<span class="caveat">Dit betreft uitsluitend de hier berekende kwantitatieve maten, afgezet tegen ' +
     `${grp} uit de Alzheimercentrum-database — een klinische verwijspopulatie, geen gezonde normgroep. ` +
-    'Epileptiforme activiteit, focale afwijkingen, asymmetrie, slaapstadia en artefactbeoordeling ' +
-    'zitten hier niet in. Een uitspraak over het EEG als geheel volgt uit visuele beoordeling.</span>';
+    'Epileptiforme activiteit, slaapstadia en artefactbeoordeling zitten hier niet in; de focale ' +
+    'toetsen hierboven zijn geautomatiseerd en vervangen geen visuele beoordeling. ' +
+    'Een uitspraak over het EEG als geheel volgt uit visuele beoordeling.</span>';
+
+  renderDifferential(age, sex);
 
   if (el('autoSpeak').checked) speakVerdict();
 }
@@ -2476,10 +3648,9 @@ function speakVerdict(){
 
 /* ---------- reset en automatische start ---------- */
 function resetAnalyses(){
-  S.pdr = null; S.bands = null; S.conn = null; S.matrix = null; S.drowsy = null;
-  ['pdrResult','bandResult','matrixResult'].forEach(id => el(id).classList.add('hidden'));
+  S.pdr = null; S.bands = null; S.conn = null; S.matrix = null; S.drowsy = null; S.driving = null; S.firda = null; S.temporal = null; S.lambda = null; S.annScan = null;
+  ['pdrResult','bandResult','matrixResult','driveResult','firdaResult'].forEach(id => el(id).classList.add('hidden'));
   ['connHeadRow','matrixNote'].forEach(id => el(id).innerHTML = '');
-  el('bandCsv').disabled = true;
   el('pdrHint').textContent = 'achtergrondritme detecteren';
   el('bandHint').textContent = 'relatief vermogen per kanaal';
   el('connVal').textContent = 'twee kanalen nodig';
@@ -2490,6 +3661,7 @@ function resetAnalyses(){
   el('normResult').innerHTML = '';
   el('normPlot').innerHTML = '';
   el('verdictBox').classList.add('hidden');
+  el('ddBox').classList.add('hidden');
   S.verdict = null;
   if (window.speechSynthesis) speechSynthesis.cancel();   // referentietabel blijft geladen, uitkomst niet
   // instellingen blijven staan; alleen de segmentkeuzes hangen aan dit bestand
@@ -2529,7 +3701,27 @@ async function autoAnalyse(){
     el('pdrBody').classList.remove('off');
   }
   setSection(document.querySelector('.gate-head[data-targets^="pdrBody"]'), true);
+
+  // drempels ijken op deze opname voordat er iets wordt geteld
+  const cal = await calibrateThresholds();
+  if (cal){
+    el('rhy').value = cal.rhy.toFixed(2);
+    el('rhyVal').textContent = cal.rhy.toFixed(2);
+    el('prom').value = Math.max(1, Math.min(12, cal.prom)).toFixed(1);
+    el('promVal').textContent = parseFloat(el('prom').value).toFixed(1) + ' dB';
+    el('calibNote').textContent =
+      `automatisch geijkt: ritmiciteit ${cal.rhy.toFixed(2)} · prominentie ${cal.prom.toFixed(1)} dB · ` +
+      `exponent ${cal.exponent.toFixed(2)}`;
+  }
   await runPdr();
+
+  // focale bevindingen
+  if (!el('firdaOn').checked){
+    el('firdaOn').checked = true;
+    el('firdaBody').classList.remove('off');
+  }
+  setSection(document.querySelector('.gate-head[data-targets^="firdaBody"]'), true);
+  await runFocal();
   if (!eo) el('pdrHint').textContent += ' · geen ogen-open annotatie voor reactiviteit';
 
   // relatieve power, op dezelfde ogen-dicht segmenten
@@ -2595,6 +3787,7 @@ function showBands(rows, opt){
     html += '<tr class="headrow"><td class="dim" style="vertical-align:bottom">topografie</td>' +
       BAND_DEFS.map((_, bi) => `<td style="padding:8px 3px"><canvas class="hp" data-band="${bi}"></canvas></td>`).join('') +
       '<td colspan="3"></td></tr>';
+
   }
   html += '</tbody>';
   el('bandTable').innerHTML = html;
@@ -2616,33 +3809,8 @@ function showBands(rows, opt){
   box.style.display = '';
 
   S.bands = {rows, opt};
-  el('bandCsv').disabled = false;
 }
 
-function bandsToCsv(){
-  const {rows, opt} = S.bands;
-  const head = ['kanaal', ...BAND_DEFS.map(b => `${b[0]}_pct`), 'aperiodieke_exponent',
-                'epochs_gebruikt', 'epochs_afgewezen_pct'];
-  const lines = [head.join(',')];
-  rows.forEach(r => {
-    if (r.empty){ lines.push([r.ch.label, ...Array(BAND_DEFS.length+3).fill('')].join(',')); return; }
-    lines.push([
-      `"${r.ch.label}"`,
-      ...r.pct.map(p => p.toFixed(2)),
-      r.exponent != null ? r.exponent.toFixed(3) : '',
-      r.nEp - r.nRej,
-      r.nEp ? (r.nRej/r.nEp*100).toFixed(1) : ''
-    ].join(','));
-  });
-  const meta = `# brAIn relatieve power · ${opt.segLabel || 'hele opname'} · 1-${opt.fTop} Hz` +
-               ` · epoch ${opt.epochSec}s · artefactgrens ${opt.artFactor}x · notch ${opt.notch || 'uit'}`;
-  const blob = new Blob([meta + '\n' + lines.join('\n')], {type:'text/csv'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'brAIn_relatieve_power.csv';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
 
 function bandNameOf(f){
   const b = BAND_DEFS.find(([, lo, hi]) => f >= lo && f < hi);
@@ -2694,7 +3862,7 @@ function showPdr(res, chans, opt){
     <div class="pdr-cell">
       <div class="k">Reactiviteit</div>
       <div class="v" style="color:${col}">${R.atten.toFixed(0)}<small>% attenuatie</small></div>
-      <div class="note">${R.verdict} · ${R.db.toFixed(1)} dB</div>
+      <div class="note">${R.verdict}${R.paradox ? ' · meer power bij ogen open' : ' · ' + R.db.toFixed(1) + ' dB'}</div>
     </div>
     <div class="pdr-cell">
       <div class="k">Aanwezig A → B</div>
@@ -3196,7 +4364,6 @@ el('bandOn').onchange = e => {
 el('bandTop').oninput   = e => el('bandTopVal').textContent   = e.target.value + ' Hz';
 el('bandEpoch').oninput = e => el('bandEpochVal').textContent = e.target.value + ' s';
 el('bandArt').oninput   = e => el('bandArtVal').textContent   = e.target.value + '×';
-el('bandCsv').onclick   = () => { if (S.bands) bandsToCsv(); };
 
 async function runBands(){
   const all = visibleChannels();
@@ -3292,6 +4459,7 @@ el('normSrc').onchange = e => {
 el('normPick').onclick = () => el('normFile').click();
 el('normFile').onchange = e => { if (e.target.files[0]) loadNorms(e.target.files[0]); };
 el('normAge').oninput = showNorms;
+el('picScore').oninput = showNorms;
 el('normSex').onchange = showNorms;
 el('normWin').oninput = e => {
   el('normWinVal').textContent = '\u00b1' + e.target.value + ' jaar';
@@ -3312,6 +4480,68 @@ if (window.speechSynthesis){
 el('speakBtn').onclick = speakVerdict;
 el('stopSpeakBtn').onclick = () => window.speechSynthesis && speechSynthesis.cancel();
 
+/* ---------- FIRDA ---------- */
+el('firdaOn').onchange = e => {
+  el('firdaBody').classList.toggle('off', !e.target.checked);
+  if (!e.target.checked) el('firdaResult').classList.add('hidden');
+};
+el('tempAsym').oninput = e => el('tempAsymVal').textContent = e.target.value + '%';
+el('firdaRhy').oninput = e => el('firdaRhyVal').textContent = parseFloat(e.target.value).toFixed(2);
+el('firdaRatio').oninput = e => el('firdaRatioVal').textContent = parseFloat(e.target.value).toFixed(1) + '\u00d7';
+el('firdaEpoch').oninput = e => el('firdaEpochVal').textContent = e.target.value + ' s';
+async function runFocal(){
+  const btn = el('firdaRun');
+  btn.disabled = true;
+  const notch = parseFloat(el('notch').value);
+  try {
+    const res = await detectFirda({
+      epochSec: parseFloat(el('firdaEpoch').value),
+      rhyMin: parseFloat(el('firdaRhy').value),
+      ratioMin: parseFloat(el('firdaRatio').value),
+      notch
+    }, p => { btn.textContent = `FIRDA ${(p*100).toFixed(0)}%`; });
+    showFirda(res);
+
+    btn.textContent = 'Temporaal…';
+    const tt = await detectTemporalTheta({
+      epochSec: 4, notch,
+      asymMin: parseFloat(el('tempAsym').value), overMin: 1.15
+    });
+    showTemporal(tt);
+
+    btn.textContent = 'Lambda…';
+    showLambda(await detectLambda({notch}));
+    showAnnScan();
+    updateFocalHint();
+  } catch(err){
+    el('status').classList.add('err');
+    el('status').textContent = 'Focale analyse mislukt: ' + err.message;
+  }
+  btn.textContent = 'Analyseer focaal';
+  btn.disabled = false;
+}
+el('firdaRun').onclick = runFocal;
+
+/* ---------- fotostimulatie ---------- */
+el('driveOn').onchange = e => {
+  el('driveBody').classList.toggle('off', !e.target.checked);
+  if (!e.target.checked) el('driveResult').classList.add('hidden');
+};
+el('driveRun').onclick = async () => {
+  const btn = el('driveRun');
+  btn.disabled = true;
+  try {
+    const res = await analyseDriving({notch: parseFloat(el('notch').value)},
+      p => { btn.textContent = `Bezig ${(p*100).toFixed(0)}%`; });
+    showDriving(res);
+  } catch(err){
+    el('status').classList.add('err');
+    el('status').textContent = 'Driving-analyse mislukt: ' + err.message;
+  }
+  btn.textContent = 'Analyseer driving';
+  btn.disabled = false;
+};
+
 /* ---------- in- en uitklappen ---------- */
 function setSection(head, open){
   head.classList.toggle('open', open);
@@ -3330,7 +4560,7 @@ document.querySelectorAll('.gate-head[data-targets]').forEach(head => {
     if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
   });
 });
-['connOn','pdrOn','bandOn'].forEach(id => {
+['connOn','pdrOn','bandOn','driveOn','normOn','firdaOn'].forEach(id => {
   el(id).addEventListener('change', e => {
     if (e.target.checked) setSection(e.target.closest('.gate-head'), true);
   });
